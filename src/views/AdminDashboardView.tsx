@@ -33,17 +33,6 @@ import { formatDate, parseUTCDate } from '../utils/helpers';
 import { DashboardCharts } from '../components/DashboardCharts';
 import { handleAvatarError } from '../utils/avatarFallback';
 import { triggerHaptic } from '../utils/native';
-import {
-  PortalGlassActionButton,
-  PortalGlassBadge,
-  PortalGlassButton,
-  PortalGlassButtonGroup,
-  PortalGlassButtonGroupItem,
-  PortalGlassInput,
-  PortalGlassModal,
-  PortalGlassSelect,
-  PortalGlassSwitch,
-} from '../components/PortalGlass';
 
 interface AdminDashboardViewProps {
   adminTab: string;
@@ -534,17 +523,33 @@ export const AdminDashboardView = ({
             </div>
           </div>
           {!isMobile && (
-            <PortalGlassButton
-              size="md"
-              variant="glass"
-              onClick={handleManualRefresh}
+            <button 
+              onClick={handleManualRefresh} 
               disabled={isLoading}
               title="更新"
-              aria-label="更新"
-              className="!w-10 !px-0"
+              style={{ 
+                width: isMobile ? '38px' : '44px', 
+                height: isMobile ? '38px' : '44px', 
+                minWidth: isMobile ? '38px' : '44px', 
+                minHeight: isMobile ? '38px' : '44px', 
+                borderRadius: '50%', 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center', 
+                background: 'rgba(37, 99, 235, 0.10)',
+                border: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                flexShrink: 0,
+                padding: 0,
+                outline: 'none',
+                lineHeight: 1,
+              }} 
+              onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(37, 99, 235, 0.20)'; e.currentTarget.style.transform = 'scale(1.05)'; }}
+              onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(37, 99, 235, 0.10)'; e.currentTarget.style.transform = 'scale(1)'; }}
             >
-              <RotateCcw size={17} className={isLoading ? 'animate-spin' : undefined} strokeWidth={2.2} />
-            </PortalGlassButton>
+              <RotateCcw size={isMobile ? 18 : 20} color="var(--primary)" strokeWidth={2.2} className={isLoading ? 'animate-spin' : undefined} />
+            </button>
           )}
         </div>
 
@@ -1117,16 +1122,11 @@ export const AdminDashboardView = ({
                 </div>
               )}
 
-              <div style={{ marginBottom: '20px', display: 'flex', gap: '12px' }}>
-                <PortalGlassInput
-                  type="text"
-                  start={<SearchIcon size={16} />}
-                  placeholder="ナンバープレート、ユーザー名、車両名..."
-                  value={adminSearchTerm}
-                  onChange={e => setAdminSearchTerm(e.target.value)}
-                  onValueChange={val => setAdminSearchTerm(val)}
-                  className="w-full"
-                />
+              <div style={{ marginBottom: '24px', display: 'flex', gap: '12px' }}>
+                <div style={{ position: 'relative', flex: 1 }}>
+                  <SearchIcon size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                  <input type="text" placeholder="ナンバープレート、ユーザー名、車両名..." value={adminSearchTerm} onChange={e => setAdminSearchTerm(e.target.value)} className="glass" style={{ width: '100%', padding: '10px 20px 10px 42px', borderRadius: '999px', border: 'none', background: 'var(--panel-bg)', outline: 'none' }} />
+                </div>
               </div>
 
               {/* Filter Tags */}
@@ -1180,22 +1180,14 @@ export const AdminDashboardView = ({
 
               {/* Controls Bar */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', marginBottom: '24px', justifyContent: 'space-between', alignItems: 'center' }}>
-                <PortalGlassButtonGroup aria-label="車両表示切り替え" size="sm">
-                  <PortalGlassButtonGroupItem
-                    onClick={() => setLookupViewMode('grid')}
-                    title="グリッド表示"
-                    className={lookupViewMode === 'grid' ? '!text-[var(--primary)] font-bold' : ''}
-                  >
-                    <LayoutGrid size={16} />
-                  </PortalGlassButtonGroupItem>
-                  <PortalGlassButtonGroupItem
-                    onClick={() => setLookupViewMode('list')}
-                    title="リスト表示"
-                    className={lookupViewMode === 'list' ? '!text-[var(--primary)] font-bold' : ''}
-                  >
-                    <List size={16} />
-                  </PortalGlassButtonGroupItem>
-                </PortalGlassButtonGroup>
+                <div style={{ display: 'flex', gap: '8px', background: 'var(--panel-bg)', padding: '6px', borderRadius: '14px', width: 'fit-content', border: '1px solid var(--glass-border)' }}>
+                  <button onClick={() => setLookupViewMode('grid')} className="btn" style={{ padding: '8px', background: lookupViewMode === 'grid' ? 'rgba(255,255,255,0.1)' : 'transparent', border: 'none', borderRadius: '8px', color: lookupViewMode === 'grid' ? 'var(--text-main)' : 'var(--text-muted)' }} title="グリッド表示">
+                    <LayoutGrid size={20} />
+                  </button>
+                  <button onClick={() => setLookupViewMode('list')} className="btn" style={{ padding: '8px', background: lookupViewMode === 'list' ? 'rgba(255,255,255,0.1)' : 'transparent', border: 'none', borderRadius: '8px', color: lookupViewMode === 'list' ? 'var(--text-main)' : 'var(--text-muted)' }} title="リスト表示">
+                    <List size={20} />
+                  </button>
+                </div>
                 <CustomSortDropdown 
                   value={adminSortOrder}
                   onChange={setAdminSortOrder}
@@ -1364,32 +1356,26 @@ export const AdminDashboardView = ({
           <div className="animate-fade" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
              {/* ユーザー用 検索/レイアウト操作バー */}
              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' }}>
-               <PortalGlassInput
-                 type="text"
-                 start={<SearchIcon size={16} />}
-                 placeholder="ユーザー名、Robloxユーザー名で検索..."
-                 value={userSearchTerm}
-                 onChange={e => setUserSearchTerm(e.target.value)}
-                 onValueChange={val => setUserSearchTerm(val)}
-                 className="flex-1 min-w-[260px]"
-               />
-
-               <PortalGlassButtonGroup aria-label="ユーザー表示切り替え" size="sm">
-                 <PortalGlassButtonGroupItem
-                   onClick={() => setUsersViewMode('grid')}
-                   title="グリッド表示"
-                   className={usersViewMode === 'grid' ? '!text-[var(--primary)] font-bold' : ''}
-                 >
-                   <LayoutGrid size={16} />
-                 </PortalGlassButtonGroupItem>
-                 <PortalGlassButtonGroupItem
-                   onClick={() => setUsersViewMode('list')}
-                   title="リスト表示"
-                   className={usersViewMode === 'list' ? '!text-[var(--primary)] font-bold' : ''}
-                 >
-                   <List size={16} />
-                 </PortalGlassButtonGroupItem>
-               </PortalGlassButtonGroup>
+               <div style={{ position: 'relative', flex: 1, minWidth: '260px' }}>
+                 <SearchIcon size={18} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                 <input 
+                   type="text" 
+                   placeholder="ユーザー名、Robloxユーザー名で検索..." 
+                   value={userSearchTerm} 
+                   onChange={e => setUserSearchTerm(e.target.value)} 
+                   className="glass" 
+                   style={{ width: '100%', padding: '10px 20px 10px 44px', borderRadius: '999px', border: 'none', background: 'var(--panel-bg)', color: 'var(--text-main)', fontSize: '16px', outline: 'none' }} 
+                 />
+               </div>
+               
+               <div style={{ display: 'flex', gap: '8px', background: 'var(--panel-bg)', padding: '4px', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+                 <button onClick={() => setUsersViewMode('grid')} className="btn" style={{ padding: '8px', background: usersViewMode === 'grid' ? 'rgba(255,255,255,0.08)' : 'transparent', border: 'none', borderRadius: '8px', color: usersViewMode === 'grid' ? 'var(--text-main)' : 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="グリッド表示">
+                   <LayoutGrid size={18} />
+                 </button>
+                 <button onClick={() => setUsersViewMode('list')} className="btn" style={{ padding: '8px', background: usersViewMode === 'list' ? 'rgba(255,255,255,0.08)' : 'transparent', border: 'none', borderRadius: '8px', color: usersViewMode === 'list' ? 'var(--text-main)' : 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="リスト表示">
+                   <List size={18} />
+                 </button>
+               </div>
              </div>
 
              {/* ユーザー表示グリッド/リスト */}
@@ -1668,19 +1654,37 @@ export const AdminDashboardView = ({
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <PortalGlassBadge className={maintEnabled ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'}>
-                    {maintEnabled ? 'MAINT' : 'LIVE'}
-                  </PortalGlassBadge>
-                  <PortalGlassSwitch
-                    checked={maintEnabled}
-                    color="#ef4444"
-                    onChange={(next) => {
-                      triggerHaptic('medium');
-                      setMaintEnabled(next);
-                    }}
-                  />
-                </div>
+                {/* Big ON/OFF Switch */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('medium');
+                    setMaintEnabled(!maintEnabled);
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '12px',
+                    padding: '10px 20px',
+                    borderRadius: '24px',
+                    background: maintEnabled ? 'rgba(239, 68, 68, 0.15)' : 'rgba(34, 197, 94, 0.15)',
+                    border: maintEnabled ? '1.5px solid var(--error)' : '1.5px solid var(--success)',
+                    color: maintEnabled ? 'var(--error)' : 'var(--success)',
+                    fontWeight: 800,
+                    fontSize: '0.95rem',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <span style={{
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '50%',
+                    background: maintEnabled ? 'var(--error)' : 'var(--success)',
+                    boxShadow: maintEnabled ? '0 0 10px var(--error)' : '0 0 10px var(--success)'
+                  }} />
+                  <span>{maintEnabled ? 'メンテナンス中（遮断中）' : '通常稼働中（アクセス可能）'}</span>
+                </button>
               </div>
 
               <div style={{
@@ -1717,21 +1721,29 @@ export const AdminDashboardView = ({
               </h4>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '16px', fontWeight: 700, color: 'var(--text-main)', marginBottom: '8px' }}>
                   告知タイトル
                 </label>
-                <PortalGlassInput
+                <input
                   type="text"
                   value={maintTitle}
                   onChange={e => setMaintTitle(e.target.value)}
-                  onValueChange={val => setMaintTitle(val)}
                   placeholder="例: 大規模システムメンテナンス実施中"
-                  className="w-full"
+                  className="glass"
+                  style={{
+                    width: '100%',
+                    padding: '12px 16px',
+                    borderRadius: '14px',
+                    border: '1px solid var(--glass-border)',
+                    background: 'var(--subtle-bg)',
+                    color: 'var(--text-main)',
+                    fontSize: '16px'
+                  }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '6px' }}>
+                <label style={{ display: 'block', fontSize: '16px', fontWeight: 700, color: 'var(--text-main)', marginBottom: '8px' }}>
                   作業概要・告知メッセージ
                 </label>
                 <textarea
@@ -1756,7 +1768,7 @@ export const AdminDashboardView = ({
 
               <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '16px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', fontSize: '16px', fontWeight: 700, color: 'var(--text-main)', marginBottom: '8px' }}>
                     終了予定日時（任意）
                   </label>
                   <input
@@ -1766,7 +1778,7 @@ export const AdminDashboardView = ({
                     className="glass"
                     style={{
                       width: '100%',
-                      padding: '10px 14px',
+                      padding: '12px 16px',
                       borderRadius: '14px',
                       border: '1px solid var(--glass-border)',
                       background: 'var(--subtle-bg)',
@@ -1780,16 +1792,24 @@ export const AdminDashboardView = ({
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '6px' }}>
+                  <label style={{ display: 'block', fontSize: '16px', fontWeight: 700, color: 'var(--text-main)', marginBottom: '8px' }}>
                     公式Discord URL
                   </label>
-                  <PortalGlassInput
+                  <input
                     type="text"
                     value={maintDiscord}
                     onChange={e => setMaintDiscord(e.target.value)}
-                    onValueChange={val => setMaintDiscord(val)}
                     placeholder="https://discord.gg/..."
-                    className="w-full"
+                    className="glass"
+                    style={{
+                      width: '100%',
+                      padding: '12px 16px',
+                      borderRadius: '14px',
+                      border: '1px solid var(--glass-border)',
+                      background: 'var(--subtle-bg)',
+                      color: 'var(--text-main)',
+                      fontSize: '16px'
+                    }}
                   />
                   <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px', display: 'block' }}>
                     市民が最新進捗を確認するためのリンクです
@@ -1805,14 +1825,25 @@ export const AdminDashboardView = ({
                     設定を即時反映しました！
                   </span>
                 )}
-                <PortalGlassActionButton
-                  variant="primary"
+                <button
+                  type="button"
+                  onClick={handleSaveMaintenance}
                   disabled={isSavingMaint}
-                  onAction={handleSaveMaintenance}
-                  className={maintEnabled ? '!bg-red-600' : ''}
+                  className="btn btn-primary"
+                  style={{
+                    padding: '12px 32px',
+                    borderRadius: '16px',
+                    fontWeight: 800,
+                    fontSize: '1rem',
+                    boxShadow: '0 8px 20px rgba(0,0,0,0.15)'
+                  }}
                 >
-                  {maintEnabled ? '🔴 メンテナンスモードを反映する' : '設定を保存する'}
-                </PortalGlassActionButton>
+                  {isSavingMaint ? (
+                    <><RefreshCw size={18} className="animate-spin" /> 保存中...</>
+                  ) : (
+                    maintEnabled ? '🔴 メンテナンスモードを反映する' : '設定を保存する'
+                  )}
+                </button>
               </div>
             </div>
           </div>
@@ -1838,119 +1869,113 @@ export const AdminDashboardView = ({
                ))}
              </div>
 
-             <PortalGlassModal
-               open={!!editingQuestion}
-               onOpenChange={(open) => { if (!open) setEditingQuestion(null); }}
-               title="問題を編集"
-               maxWidthClass="!w-[min(32rem,calc(100%-1.5rem))]"
-               footer={
-                 <>
-                   <PortalGlassButton variant="quiet" size="lg" onClick={() => setEditingQuestion(null)} className="flex-1">
-                     閉じる
-                   </PortalGlassButton>
-                   <PortalGlassButton variant="primary" size="lg" onClick={() => editingQuestion && handleSaveQuestion(editingQuestion)} className="flex-1">
-                     保存
-                   </PortalGlassButton>
-                 </>
-               }
-             >
-               {editingQuestion && (
-                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                   <PortalGlassInput
-                     type="text"
-                     value={editingQuestion.question}
-                     onChange={e => setEditingQuestion({ ...editingQuestion, question: e.target.value })}
-                     onValueChange={val => setEditingQuestion({ ...editingQuestion, question: val })}
-                     placeholder="問題文"
-                     className="w-full"
-                   />
-                   <PortalGlassSelect
-                     label="回答形式"
-                     value={editingQuestion.type}
-                     onValueChange={val => { if (val) setEditingQuestion({ ...editingQuestion, type: val }); }}
-                     className="!w-full"
-                     options={[
-                       { value: 'radio', label: 'ラジオボタン' },
-                       { value: 'checkbox', label: 'チェックボックス' },
-                       { value: 'text', label: 'テキスト入力' },
-                     ]}
-                   />
+             {editingQuestion && (
+               <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000, isolation: 'isolate', WebkitTransform: 'translateZ(0)', transform: 'translateZ(0)' }}>
+                 <div className="glass card" style={{ width: '500px', padding: '32px' }}>
+                   <h3 style={{ marginBottom: '20px' }}>問題を編集</h3>
+                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                     <input type="text" value={editingQuestion.question} onChange={e => setEditingQuestion({...editingQuestion, question: e.target.value})} placeholder="問題文" className="glass" style={{ width: '100%', padding: '12px' }} />
+                     <select value={editingQuestion.type} onChange={e => setEditingQuestion({...editingQuestion, type: e.target.value})} className="glass" style={{ width: '100%', padding: '12px' }}>
+                       <option value="radio">ラジオボタン</option>
+                       <option value="checkbox">チェックボックス</option>
+                       <option value="text">テキスト入力</option>
+                     </select>
+                     <div style={{ display: 'flex', gap: '8px' }}>
+                       <button className="btn btn-primary" onClick={() => handleSaveQuestion(editingQuestion)} style={{ flex: 1 }}>保存</button>
+                       <button className="btn btn-secondary" onClick={() => setEditingQuestion(null)} style={{ flex: 1 }}>閉じる</button>
+                     </div>
+                   </div>
                  </div>
-               )}
-             </PortalGlassModal>
+               </div>
+             )}
           </div>
         )}
 
       </div>
 
-      <PortalGlassModal
-        open={!!tempApproveVehicle}
-        onOpenChange={(open) => { if (!open) setTempApproveVehicle(null); }}
-        title="🅿️ 仮ナンバー承認"
-        description={
-          tempApproveVehicle
-            ? `${tempApproveVehicle.roblox_username} の ${tempApproveVehicle.year} ${tempApproveVehicle.maker} ${tempApproveVehicle.model} に対して、仮ナンバーの有効期間を選択してください。`
-            : undefined
-        }
-        maxWidthClass="!w-[min(30rem,calc(100%-1.5rem))]"
-        footer={
-          <>
-            <PortalGlassButton
-              variant="quiet"
-              size="lg"
-              onClick={() => setTempApproveVehicle(null)}
-              className="flex-1"
-            >
-              キャンセル
-            </PortalGlassButton>
-            <PortalGlassButton
-              variant="primary"
-              size="lg"
-              onClick={() => {
-                if (tempApproveVehicle) {
+      {tempApproveVehicle && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,12,16,0.85)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000, isolation: 'isolate', WebkitTransform: 'translateZ(0)', transform: 'translateZ(0)', padding: '24px' }} className="animate-fade">
+          <div className="glass card" style={{ width: '100%', maxWidth: '480px', padding: '32px', borderRadius: '24px', background: 'var(--panel-bg)', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+              <h3 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span>🅿️ 仮ナンバー承認</span>
+              </h3>
+              <button onClick={() => setTempApproveVehicle(null)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                <X size={24} />
+              </button>
+            </div>
+            
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '24px', lineHeight: 1.5 }}>
+              <strong>{tempApproveVehicle.roblox_username}</strong> の <strong>{tempApproveVehicle.year} {tempApproveVehicle.maker} {tempApproveVehicle.model}</strong> に対して、仮ナンバーの有効期間を選択してください。
+            </p>
+            
+            <div style={{ marginBottom: '32px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <span style={{ fontSize: '16px', color: 'var(--text-muted)', fontWeight: 600 }}>有効期間 (Days)</span>
+                <span style={{ fontSize: '1.8rem', fontWeight: 800, color: '#ff9f43' }}>{tempDays} <span style={{ fontSize: '1rem', fontWeight: 600 }}>日間</span></span>
+              </div>
+              <input 
+                type="range" 
+                min="1" 
+                max="90" 
+                value={tempDays} 
+                onChange={(e) => setTempDays(Number(e.target.value))} 
+                style={{ 
+                  width: '100%', 
+                  accentColor: '#ff9f43',
+                  height: '6px',
+                  borderRadius: '3px',
+                  background: 'rgba(255,255,255,0.1)',
+                  outline: 'none',
+                  cursor: 'pointer'
+                }} 
+              />
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '8px' }}>
+                <span>1日</span>
+                <span>30日</span>
+                <span>60日</span>
+                <span>90日</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button 
+                type="button"
+                className="btn btn-secondary" 
+                onClick={() => setTempApproveVehicle(null)} 
+                style={{ flex: 1, padding: '14px', borderRadius: '12px', justifyContent: 'center' }}
+              >
+                キャンセル
+              </button>
+              <button 
+                type="button"
+                className="btn" 
+                onClick={() => {
                   handleUpdateStatus(tempApproveVehicle.id, 'temp_approved', tempDays);
                   setTempApproveVehicle(null);
-                }
-              }}
-              className="flex-[1.5] !bg-amber-500 !text-black"
-            >
-              <CheckCircle2 size={17} />
-              <span>承認する</span>
-            </PortalGlassButton>
-          </>
-        }
-      >
-        <div style={{ padding: '4px 0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 600 }}>有効期間 (Days)</span>
-            <span className="portal-tabular" style={{ fontSize: '1.75rem', fontWeight: 800, color: '#ff9f43' }}>
-              {tempDays} <span style={{ fontSize: '0.95rem', fontWeight: 600 }}>日間</span>
-            </span>
-          </div>
-          <input
-            type="range"
-            min="1"
-            max="90"
-            value={tempDays}
-            onChange={(e) => setTempDays(Number(e.target.value))}
-            style={{
-              width: '100%',
-              accentColor: '#ff9f43',
-              height: '6px',
-              borderRadius: '3px',
-              background: 'rgba(128,128,128,0.2)',
-              outline: 'none',
-              cursor: 'pointer'
-            }}
-          />
-          <div className="portal-tabular" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '8px' }}>
-            <span>1日</span>
-            <span>30日</span>
-            <span>60日</span>
-            <span>90日</span>
+                }} 
+                style={{ 
+                  flex: 1.5, 
+                  padding: '14px', 
+                  borderRadius: '12px', 
+                  background: 'linear-gradient(135deg, #ff9f43, #ffb142)', 
+                  color: '#000', 
+                  border: 'none', 
+                  fontWeight: 800, 
+                  justifyContent: 'center',
+                  boxShadow: '0 4px 15px rgba(255, 159, 67, 0.3)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  cursor: 'pointer'
+                }}
+              >
+                <CheckCircle2 size={18} /> 承認する
+              </button>
+            </div>
           </div>
         </div>
-      </PortalGlassModal>
+      )}
     </div>
   );
 };

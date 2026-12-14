@@ -2,19 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Lock, ClipboardList, RotateCcw, LayoutGrid, List, Plus, Trash2, Edit3, Search as SearchIcon, Loader2, SlidersHorizontal, Filter, X, Car, ChevronDown } from 'lucide-react';
 import { StatusBadge, CustomSortDropdown } from '../components/UIBase';
 import { SpotlightGlareCard, AnimatedTabs } from '../components/AceternityUI';
-import {
-  GlassDropdownMenu,
-  GlassDropdownMenuContent,
-  GlassDropdownMenuItem,
-  GlassDropdownMenuSeparator,
-  GlassDropdownMenuTrigger,
-  PortalGlassBadge,
-  PortalGlassButton,
-  PortalGlassButtonGroup,
-  PortalGlassButtonGroupItem,
-  PortalGlassInput,
-  PortalGlassModal,
-} from '../components/PortalGlass';
 import { VehicleImageGallery } from '../components/VehicleImageGallery';
 import { formatDate, parseUTCDate, normalizeMakerAndModel } from '../utils/helpers';
 import { triggerHaptic } from '../utils/native';
@@ -199,132 +186,180 @@ export const MyGarageView = ({
         </div>
       ) : (
         <>
-          <div className="view-header appllama-view-enter">
+          <div className="view-header">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                <span className="portal-kicker">VEHICLE GARAGE</span>
-                <PortalGlassBadge className="bg-[var(--primary)] text-white">
-                  {activeGame.toUpperCase()}
-                </PortalGlassBadge>
-              </div>
-              <h2 className="portal-h1" style={{ margin: '0 0 8px 0' }}>ガレージ</h2>
+              <h2 style={{ fontSize: '2.4rem', marginBottom: '8px', fontWeight: 700, color: 'var(--text-main)' }}>ガレージ</h2>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.9rem' }}>管理中の車両一覧です。</p>
-                <div style={{ display: 'flex', gap: '8px' }} className="portal-tabular">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 10px', borderRadius: '999px', background: 'var(--panel-bg)', border: '1px solid var(--glass-border)', color: 'var(--text-main)', fontSize: '0.8rem', fontWeight: 700 }}>
+                <p style={{ color: 'var(--text-muted)', margin: 0 }}>管理中の車両一覧です。</p>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 10px', borderRadius: '20px', background: 'var(--panel-bg)', border: '1px solid var(--glass-border)', color: 'var(--text-main)', fontSize: '0.8rem', fontWeight: 600 }}>
                     🚗 {vehicles.filter((v: any) => v.vehicle_type !== 'trailer' && (v.game_type || 'gv') === activeGame).length} 台
                   </span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 10px', borderRadius: '999px', background: 'var(--panel-bg)', border: '1px solid var(--glass-border)', color: 'var(--text-main)', fontSize: '0.8rem', fontWeight: 700 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 10px', borderRadius: '20px', background: 'var(--panel-bg)', border: '1px solid var(--glass-border)', color: 'var(--text-main)', fontSize: '0.8rem', fontWeight: 600 }}>
                     🚛 {vehicles.filter((v: any) => v.vehicle_type === 'trailer' && (v.game_type || 'gv') === activeGame).length} 台
                   </span>
                 </div>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
               {!isMobile && (
-                <PortalGlassButton
-                  size="md"
-                  variant="glass"
-                  onClick={() => { triggerHaptic('medium'); handleManualRefresh(); }}
+                <button 
+                  className="btn-icon btn-secondary" 
+                  onClick={() => { triggerHaptic('medium'); handleManualRefresh(); }} 
+                  style={{ 
+                    width: '38px', 
+                    height: '38px', 
+                    minWidth: '38px', 
+                    minHeight: '38px', 
+                    borderRadius: '50%', 
+                    padding: 0, 
+                    display: 'inline-flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center',
+                    color: theme === 'dark' ? '#ffffff' : 'var(--text-main)',
+                    background: theme === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'var(--btn-secondary-bg)',
+                    border: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.18)' : '1px solid var(--glass-border)',
+                    boxShadow: theme === 'dark' ? '0 2px 10px rgba(0, 0, 0, 0.4)' : undefined,
+                    cursor: isLoading ? 'not-allowed' : 'pointer',
+                    flexShrink: 0
+                  }} 
                   disabled={isLoading}
                   title="再読み込み"
-                  aria-label="再読み込み"
-                  className="!w-10 !px-0"
                 >
-                  <RotateCcw size={16} className={isLoading ? 'animate-spin' : undefined} strokeWidth={2.3} />
-                </PortalGlassButton>
+                  <RotateCcw size={18} className={isLoading ? 'animate-spin' : undefined} strokeWidth={2.5} style={{ color: theme === 'dark' ? '#ffffff' : 'currentColor', stroke: theme === 'dark' ? '#ffffff' : 'currentColor', flexShrink: 0 }} />
+                </button>
               )}
+              {/* Auto-fill beta button: desktop only, in header */}
               {garageTab === 'car' && !isMobile && (
-                <PortalGlassButton
-                  size="md"
-                  variant="glass"
-                  onClick={() => {
-                    triggerHaptic('light');
-                    if (!currentUser.roblox_username) { alert('ユーザー名を設定してください'); setView('profile'); return; }
-                    setFormData(prev => ({ ...prev, game_type: activeGame }));
-                    setShowBetaAutoFillModal(true);
-                  }}
-                >
+                <button className="btn btn-secondary" onClick={() => {
+                  triggerHaptic('light');
+                  if (!currentUser.roblox_username) { alert("ユーザー名を設定してください"); setView('profile'); return; }
+                      setFormData(prev => ({ ...prev, game_type: activeGame }));
+                      setShowBetaAutoFillModal(true);
+                }} style={{ padding: '10px 16px', borderRadius: '12px', border: '1px dashed var(--primary)', color: 'var(--primary)', background: 'rgba(0,193,102,0.1)' }}>
                   ✨ 画像から自動登録 (Beta)
-                </PortalGlassButton>
+                </button>
               )}
+              {/* Add button: desktop only — opens compact popover menu directly below */}
               {!isMobile && (
                 <div ref={addDropdownRef} style={{ position: 'relative' }}>
-                  <GlassDropdownMenu open={showAddDropdown} onOpenChange={setShowAddDropdown}>
-                    <GlassDropdownMenuTrigger
-                      onClick={() => triggerHaptic('light')}
-                      className="!h-10 !bg-[#007aff] dark:!bg-[#0a84ff] !text-white !border-white/25 !shadow-[0_6px_18px_rgba(0,122,255,0.28)]"
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setShowAddDropdown(prev => !prev);
+                    }}
+                    style={{ padding: '10px 20px', borderRadius: '12px', fontWeight: 'bold', fontSize: '0.95rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <Plus size={19} strokeWidth={2.5} />
+                    <span>車両を追加</span>
+                    <ChevronDown size={15} style={{ marginLeft: '2px', opacity: 0.85, transform: showAddDropdown ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
+                  </button>
+
+                  {showAddDropdown && (
+                    <div
+                      className="desktop-popover-menu"
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 8px)',
+                        right: 0,
+                        minWidth: '220px'
+                      }}
                     >
-                      <Plus size={18} strokeWidth={2.5} />
-                      <span>車両を追加</span>
-                      <ChevronDown size={14} style={{ opacity: 0.85 }} />
-                    </GlassDropdownMenuTrigger>
-                    <GlassDropdownMenuContent align="end" className="min-w-[230px]">
-                      <GlassDropdownMenuItem
-                        onSelect={() => {
+                      <button
+                        type="button"
+                        className="desktop-popover-item"
+                        onClick={() => {
                           triggerHaptic('light');
-                          if (!currentUser.roblox_username) { alert('ユーザー名を設定してください'); setView('profile'); return; }
+                          setShowAddDropdown(false);
+                          if (!currentUser.roblox_username) { alert("ユーザー名を設定してください"); setView('profile'); return; }
                           setFormData({ game_type: activeGame, maker: '', model: '', year: 2024, trim: '', color: '', plate: '', plate_region: 'WISCONSIN', roblox_username: currentUser.roblox_username, image_data: '' });
                           setEditingVehicleId(null);
                           setShowAddModal(true);
                         }}
                       >
-                        <Car size={16} />
+                        <Car size={17} className="desktop-popover-icon" />
                         <span>車両を手動で登録申請</span>
-                      </GlassDropdownMenuItem>
-                      <GlassDropdownMenuItem
-                        onSelect={() => {
+                      </button>
+
+                      <button
+                        type="button"
+                        className="desktop-popover-item"
+                        onClick={() => {
                           triggerHaptic('light');
-                          if (!currentUser.roblox_username) { alert('ユーザー名を設定してください'); setView('profile'); return; }
+                          setShowAddDropdown(false);
+                          if (!currentUser.roblox_username) { alert("ユーザー名を設定してください"); setView('profile'); return; }
                           setTrailerFormData({ game_type: activeGame, model: '', maker: '', trailer_type: '', color: '', plate: '', plate_region: 'WISCONSIN', roblox_username: currentUser.roblox_username, image_data: '' });
                           setEditingVehicleId(null);
                           setShowTrailerModal(true);
                         }}
                       >
-                        <Car size={16} />
+                        <span className="desktop-popover-icon" style={{ fontSize: '1rem', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '17px' }}>🚛</span>
                         <span>トレーラーを追加申請</span>
-                      </GlassDropdownMenuItem>
-                      <GlassDropdownMenuSeparator />
-                      <GlassDropdownMenuItem
-                        onSelect={() => {
-                          triggerHaptic('light');
-                          if (!currentUser.roblox_username) { alert('ユーザー名を設定してください'); setView('profile'); return; }
-                          setFormData(prev => ({ ...prev, game_type: activeGame }));
-                          setShowBetaAutoFillModal(true);
-                        }}
-                      >
-                        <SearchIcon size={16} />
-                        <span>画像から自動入力 (Beta)</span>
-                      </GlassDropdownMenuItem>
-                    </GlassDropdownMenuContent>
-                  </GlassDropdownMenu>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           </div>
 
-          {/* Search Bar + Filter Button (Liquid Glass Input & Trigger) */}
+          {/* Search Bar + Filter Button (Clean Apple DMV Header) */}
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '16px' }}>
-            <PortalGlassInput
-              type="text"
-              size="md"
-              start={<SearchIcon size={16} />}
-              placeholder="車名、メーカー、ナンバーで検索..."
-              value={garageSearchTerm}
-              onChange={(e: any) => setGarageSearchTerm(e.target.value)}
-              onValueChange={(val) => setGarageSearchTerm(val)}
-              clearLabel="検索をクリア"
-              className="flex-1 w-full"
-            />
+            <div style={{ position: 'relative', flex: 1 }}>
+              <SearchIcon size={18} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+              <input
+                type="text"
+                placeholder="車名、メーカー、ナンバーで検索..."
+                value={garageSearchTerm}
+                onChange={(e: any) => setGarageSearchTerm(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '11px 20px 11px 42px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  background: 'var(--input-bg)',
+                  color: 'var(--text-main)',
+                  fontSize: '16px',
+                  outline: 'none',
+                  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)'
+                }}
+              />
+            </div>
 
-            <PortalGlassButton
-              size="md"
-              variant={(statusFilter !== 'all' || garageSortOrder !== 'newest' || garageTab !== 'car') ? 'primary' : 'glass'}
+            {/* Filter Action Sheet Trigger Button */}
+            <button
+              type="button"
               onClick={() => { triggerHaptic('light'); setShowFilterSheet(true); }}
+              style={{
+                padding: '10px 20px',
+                borderRadius: '999px',
+                border: 'none',
+                background: (statusFilter !== 'all' || garageSortOrder !== 'newest' || garageTab !== 'car') ? 'var(--primary)' : 'var(--input-bg)',
+                color: (statusFilter !== 'all' || garageSortOrder !== 'newest' || garageTab !== 'car') ? '#ffffff' : 'var(--text-main)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                fontSize: '0.88rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                flexShrink: 0,
+                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)',
+                transition: 'all 0.2s ease'
+              }}
             >
-              <SlidersHorizontal size={16} />
+              <SlidersHorizontal size={17} />
               <span>フィルター</span>
-            </PortalGlassButton>
+              {(statusFilter !== 'all' || garageSortOrder !== 'newest' || garageTab !== 'car') && (
+                <span style={{
+                  width: '8px',
+                  height: '8px',
+                  borderRadius: '50%',
+                  background: (statusFilter !== 'all' || garageSortOrder !== 'newest' || garageTab !== 'car') ? '#ffffff' : 'var(--primary)'
+                }} />
+              )}
+            </button>
           </div>
 
           {/* Segmented Control for Greenville / Rensselaer (Animated Tabs) */}
@@ -374,105 +409,147 @@ export const MyGarageView = ({
             </div>
           </div>
 
-          <PortalGlassModal
-            open={showFilterSheet}
-            onOpenChange={setShowFilterSheet}
-            title="車両の絞り込み・表示設定"
-            description="表示したい車両の種類やステータスを選択してください"
-            maxWidthClass="!w-[min(30rem,calc(100%-1.5rem))]"
-            footer={
-              <PortalGlassButton
-                variant="primary"
-                size="lg"
-                onClick={() => { triggerHaptic('light'); setShowFilterSheet(false); }}
-                className="w-full"
-              >
-                完了
-              </PortalGlassButton>
-            }
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '8px' }}>
-                  車両カテゴリ
-                </label>
-                <AnimatedTabs
-                  tabs={[
-                    { id: 'car', label: '🚗 マイカー' },
-                    { id: 'trailer', label: '🚛 トレーラー' },
-                  ]}
-                  activeId={garageTab}
-                  onChange={(id) => {
-                    triggerHaptic('light');
-                    setGarageTab(id as 'car' | 'trailer');
-                  }}
-                  variant="segmented"
-                  fullWidth
-                />
-              </div>
+          {/* Garage Filter Action Sheet Modal (Apple iOS Bottom Sheet Style) */}
+          {showFilterSheet && (
+            <div className="mobile-action-menu-overlay" onClick={() => setShowFilterSheet(false)}>
+              <div className="mobile-action-sheet-container" onClick={(e: any) => e.stopPropagation()}>
+                <div className="mobile-action-group" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                  <div className="mobile-action-header" style={{ padding: '0 0 12px 0' }}>
+                    <h4>車両の絞り込み・表示設定</h4>
+                    <p>表示したい車両の種類やステータスを選択してください</p>
+                  </div>
 
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '8px' }}>
-                  申請ステータス
-                </label>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                  {[
-                    { id: 'all', label: 'すべて' },
-                    { id: 'approved', label: '承認済み' },
-                    { id: 'pending', label: '審査中' },
-                    { id: 'rejected', label: '却下' },
-                    { id: 'temp', label: '仮承認' }
-                  ].map(tag => (
-                    <PortalGlassButton
-                      key={tag.id}
-                      size="sm"
-                      variant={statusFilter === tag.id ? 'primary' : 'quiet'}
-                      onClick={() => { triggerHaptic('light'); setStatusFilter(tag.id as any); }}
-                    >
-                      {tag.label}
-                    </PortalGlassButton>
-                  ))}
+                  {/* 1. 車種切り替え */}
+                  <div>
+                    <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '8px' }}>
+                      車両カテゴリ
+                    </label>
+                    <AnimatedTabs
+                      tabs={[
+                        { id: 'car', label: '🚗 マイカー' },
+                        { id: 'trailer', label: '🚛 トレーラー' },
+                      ]}
+                      activeId={garageTab}
+                      onChange={(id) => {
+                        triggerHaptic('light');
+                        setGarageTab(id as 'car' | 'trailer');
+                      }}
+                      variant="segmented"
+                      fullWidth
+                    />
+                  </div>
+
+                  {/* 2. ステータス絞り込み */}
+                  <div>
+                    <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '8px' }}>
+                      申請ステータス
+                    </label>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      {[
+                        { id: 'all', label: 'すべて' },
+                        { id: 'approved', label: '承認済み' },
+                        { id: 'pending', label: '審査中' },
+                        { id: 'rejected', label: '却下' },
+                        { id: 'temp', label: '仮承認' }
+                      ].map(tag => (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          onClick={() => { triggerHaptic('light'); setStatusFilter(tag.id as any); }}
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: '999px',
+                            border: statusFilter === tag.id ? '1.5px solid var(--primary)' : '1px solid var(--border)',
+                            background: statusFilter === tag.id ? 'rgba(0, 122, 255, 0.1)' : 'var(--panel-bg)',
+                            color: statusFilter === tag.id ? 'var(--primary)' : 'var(--text-main)',
+                            fontSize: '0.82rem',
+                            fontWeight: statusFilter === tag.id ? 700 : 500,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {tag.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 3. ソート順 */}
+                  <div>
+                    <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '8px' }}>
+                      並び替え順
+                    </label>
+                    <CustomSortDropdown
+                      value={garageSortOrder}
+                      onChange={(val) => { triggerHaptic('light'); setGarageSortOrder(val); }}
+                      options={[
+                        { id: 'newest', label: '登録順 (新しい順)' },
+                        { id: 'oldest', label: '登録順 (古い順)' },
+                        { id: 'maker', label: 'メーカー順 (A-Z)' }
+                      ]}
+                    />
+                  </div>
+
+                  {/* 4. 表示形式 */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '4px' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                      レイアウト表示
+                    </span>
+                    <div style={{ display: 'flex', background: '#e5e7eb', padding: '3px', borderRadius: '10px' }}>
+                      <button
+                        type="button"
+                        onClick={() => { triggerHaptic('light'); setGarageViewMode('grid'); }}
+                        style={{
+                          padding: '6px 12px',
+                          background: garageViewMode === 'grid' ? 'var(--panel-bg)' : 'transparent',
+                          border: 'none',
+                          borderRadius: '8px',
+                          color: garageViewMode === 'grid' ? 'var(--text-main)' : 'var(--text-muted)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '0.82rem',
+                          fontWeight: 600,
+                          boxShadow: garageViewMode === 'grid' ? '0 1px 4px rgba(0,0,0,0.06)' : 'none'
+                        }}
+                      >
+                        <LayoutGrid size={16} /> グリッド
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { triggerHaptic('light'); setGarageViewMode('list'); }}
+                        style={{
+                          padding: '6px 12px',
+                          background: garageViewMode === 'list' ? 'var(--panel-bg)' : 'transparent',
+                          border: 'none',
+                          borderRadius: '8px',
+                          color: garageViewMode === 'list' ? 'var(--text-main)' : 'var(--text-muted)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '0.82rem',
+                          fontWeight: 600,
+                          boxShadow: garageViewMode === 'list' ? '0 1px 4px rgba(0,0,0,0.06)' : 'none'
+                        }}
+                      >
+                        <List size={16} /> リスト
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '8px' }}>
-                  並び替え順
-                </label>
-                <CustomSortDropdown
-                  value={garageSortOrder}
-                  onChange={(val) => { triggerHaptic('light'); setGarageSortOrder(val); }}
-                  options={[
-                    { id: 'newest', label: '登録順 (新しい順)' },
-                    { id: 'oldest', label: '登録順 (古い順)' },
-                    { id: 'maker', label: 'メーカー順 (A-Z)' }
-                  ]}
-                />
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '4px' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                  レイアウト表示
-                </span>
-                <PortalGlassButtonGroup aria-label="表示レイアウト" size="sm">
-                  <PortalGlassButtonGroupItem
-                    onClick={() => { triggerHaptic('light'); setGarageViewMode('grid'); }}
-                    className={garageViewMode === 'grid' ? '!text-[var(--primary)] font-bold' : ''}
-                  >
-                    <LayoutGrid size={14} />
-                    <span>グリッド</span>
-                  </PortalGlassButtonGroupItem>
-                  <PortalGlassButtonGroupItem
-                    onClick={() => { triggerHaptic('light'); setGarageViewMode('list'); }}
-                    className={garageViewMode === 'list' ? '!text-[var(--primary)] font-bold' : ''}
-                  >
-                    <List size={14} />
-                    <span>リスト</span>
-                  </PortalGlassButtonGroupItem>
-                </PortalGlassButtonGroup>
+                {/* 独立したキャンセル/完了ボタン */}
+                <button
+                  type="button"
+                  className="mobile-action-cancel-card"
+                  onClick={() => { triggerHaptic('light'); setShowFilterSheet(false); }}
+                >
+                  完了
+                </button>
               </div>
             </div>
-          </PortalGlassModal>
+          )}
 
                     <div className={garageViewMode === 'grid' ? "card-grid" : "list-view"}>
             {isLoading && vehicles.length === 0 ? (

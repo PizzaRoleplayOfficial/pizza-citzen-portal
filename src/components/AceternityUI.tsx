@@ -1,18 +1,40 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Car, Flame, Home, MessageCircle, Plus } from 'lucide-react';
-import {
-  GlassLens,
-  PortalGlassButton,
-  PortalGlassCard,
-  PortalGlassTabs,
-  PortalOpticalCard,
-  usePortalGlassMode,
-} from './PortalGlass';
 
 /**
- * Legacy SVG filter mount retained as no-op because WebGL2 GlassStyles handles optical refraction.
+ * Hidden SVG optical filter definitions supporting Liquid Glass highlights and edge refraction.
  */
-export const LiquidGlassSvgFilters: React.FC = () => null;
+export const LiquidGlassSvgFilters: React.FC = () => (
+  <svg
+    aria-hidden="true"
+    style={{
+      position: 'absolute',
+      width: 0,
+      height: 0,
+      overflow: 'hidden',
+      pointerEvents: 'none',
+    }}
+  >
+    <defs>
+      <filter id="lg-refract-edge" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.015"
+          numOctaves={2}
+          seed={7}
+          result="noise"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="noise"
+          scale={4}
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </filter>
+    </defs>
+  </svg>
+);
 
 export interface SpotlightGlareCardProps {
   children: React.ReactNode;
@@ -26,8 +48,8 @@ export interface SpotlightGlareCardProps {
 }
 
 /**
- * Uses genuine WebGL2 GlassCard on featured hero cards (`citizen-id`) and lightweight
- * pure-CSS PortalOpticalCard on repeatable list cards so scrolling stays fluid with <= 2 WebGL contexts.
+ * Aceternity-inspired Liquid Glass card with cursor-tracking radial spotlight,
+ * specular glare sheen, and subtle optional 3D perspective tilt via CSS variables.
  */
 export const SpotlightGlareCard: React.FC<SpotlightGlareCardProps> = ({
   children,
@@ -35,34 +57,158 @@ export const SpotlightGlareCard: React.FC<SpotlightGlareCardProps> = ({
   style,
   onClick,
   variant = 'spotlight',
+  enableTilt,
+  maxTilt,
   spotlightColor,
 }) => {
-  const { liteMode, androidM3E } = usePortalGlassMode();
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const pointerCoordsRef = useRef<{ clientX: number; clientY: number }>({
+    clientX: 0,
+    clientY: 0,
+  });
+  const canHoverRef = useRef(false);
+  const reducedMotionRef = useRef(false);
 
-  if (variant === 'citizen-id' && !liteMode && !androidM3E) {
-    return (
-      <PortalGlassCard
-        blur={12}
-        tint={0.58}
-        onClick={onClick}
-        className={`!rounded-[24px] !p-0 overflow-hidden border border-black/[0.08] dark:border-white/[0.16] ${className}`}
-        style={style}
-      >
-        {children}
-      </PortalGlassCard>
-    );
-  }
+  const resolvedEnableTilt =
+    enableTilt ?? (variant === 'citizen-id' || variant === 'vehicle');
+  const resolvedMaxTilt =
+    maxTilt ?? (variant === 'citizen-id' ? 4 : variant === 'vehicle' ? 4.5 : 3.5);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+
+    const hoverMq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    canHoverRef.current = hoverMq.matches;
+    reducedMotionRef.current = motionMq.matches;
+
+    const handleHoverChange = (e: MediaQueryListEvent) => {
+      canHoverRef.current = e.matches;
+    };
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotionRef.current = e.matches;
+    };
+
+    if (hoverMq.addEventListener) {
+      hoverMq.addEventListener('change', handleHoverChange);
+      motionMq.addEventListener('change', handleMotionChange);
+      return () => {
+        hoverMq.removeEventListener('change', handleHoverChange);
+        motionMq.removeEventListener('change', handleMotionChange);
+      };
+    }
+
+    hoverMq.addListener(handleHoverChange);
+    motionMq.addListener(handleMotionChange);
+    return () => {
+      hoverMq.removeListener(handleHoverChange);
+      motionMq.removeListener(handleMotionChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
+  const canInteract = () => {
+    if (!canHoverRef.current || reducedMotionRef.current) return false;
+    if (typeof document !== 'undefined') {
+      if (
+        document.body.classList.contains('lite-mode') ||
+        document.body.classList.contains('android-m3e')
+      ) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!canInteract()) return;
+    pointerCoordsRef.current = { clientX: e.clientX, clientY: e.clientY };
+
+    if (rafRef.current !== null) return;
+
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      const card = cardRef.current;
+      if (!card) return;
+
+      const rect = card.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const x = pointerCoordsRef.current.clientX - rect.left;
+      const y = pointerCoordsRef.current.clientY - rect.top;
+      const xPct = Math.max(0, Math.min(100, (x / rect.width) * 100));
+      const yPct = Math.max(0, Math.min(100, (y / rect.height) * 100));
+
+      card.style.setProperty('--mx', `${x.toFixed(1)}px`);
+      card.style.setProperty('--my', `${y.toFixed(1)}px`);
+      card.style.setProperty('--mx-pct', `${xPct.toFixed(2)}%`);
+      card.style.setProperty('--my-pct', `${yPct.toFixed(2)}%`);
+      card.style.setProperty('--glare-o', '1');
+
+      if (resolvedEnableTilt) {
+        const halfW = rect.width / 2;
+        const halfH = rect.height / 2;
+        const normX = Math.max(-1, Math.min(1, (x - halfW) / halfW));
+        const normY = Math.max(-1, Math.min(1, (halfH - y) / halfH));
+        const rotateX = normY * resolvedMaxTilt;
+        const rotateY = normX * resolvedMaxTilt;
+        card.style.setProperty('--rx', `${rotateX.toFixed(2)}deg`);
+        card.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`);
+      }
+    });
+  };
+
+  const handlePointerLeave = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    const card = cardRef.current;
+    if (!card) return;
+    card.style.setProperty('--glare-o', '0');
+    card.style.setProperty('--rx', '0deg');
+    card.style.setProperty('--ry', '0deg');
+  };
+
+  const mergedStyle: React.CSSProperties | undefined = spotlightColor
+    ? ({
+        ...style,
+        '--spotlight-color': spotlightColor,
+      } as React.CSSProperties)
+    : style;
+
+  const classes = [
+    'ag-card',
+    `ag-card--${variant}`,
+    'liquid-glass',
+    resolvedEnableTilt ? 'ag-card--tilt' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <PortalOpticalCard
-      interactive={Boolean(onClick) || variant !== 'spotlight'}
-      spotlightColor={spotlightColor}
-      className={className}
-      style={style}
+    <div
+      ref={cardRef}
+      className={classes}
+      style={mergedStyle}
       onClick={onClick}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
     >
       {children}
-    </PortalOpticalCard>
+      <span className="ag-card-spotlight" aria-hidden="true" />
+      {variant !== 'spotlight' && <span className="ag-card-glare" aria-hidden="true" />}
+    </div>
   );
 };
 
@@ -86,47 +232,115 @@ export interface AnimatedTabsProps {
 }
 
 /**
- * Delegates tabs to official WebGL2 GlassTabs with sliding magnifying lens.
+ * Animated Tabs with smoothly sliding indicator pill measured via offsetLeft/offsetWidth
+ * so positioning remains exact even under mobile CSS zoom.
  */
 export const AnimatedTabs: React.FC<AnimatedTabsProps> = ({
   tabs,
   activeId,
   onChange,
+  variant = 'pill',
   fullWidth = false,
   size = 'md',
   className = '',
   style,
 }) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [indicator, setIndicator] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    ready: boolean;
+  }>({ left: 0, top: 0, width: 0, height: 0, ready: false });
+
+  const updateIndicator = () => {
+    const activeBtn = buttonRefs.current[activeId];
+    if (!activeBtn) return;
+    setIndicator({
+      left: activeBtn.offsetLeft,
+      top: activeBtn.offsetTop,
+      width: activeBtn.offsetWidth,
+      height: activeBtn.offsetHeight,
+      ready: true,
+    });
+  };
+
+  useLayoutEffect(() => {
+    updateIndicator();
+  }, [activeId, tabs.length, fullWidth, size, variant]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleResize = () => updateIndicator();
+    window.addEventListener('resize', handleResize);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => updateIndicator());
+      observer.observe(container);
+      Object.values(buttonRefs.current).forEach((btn) => {
+        if (btn) observer?.observe(btn);
+      });
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      observer?.disconnect();
+    };
+  }, [activeId, tabs]);
+
   const activeTab = tabs.find((t) => t.id === activeId);
-  const highlightClassName =
-    activeTab?.tone === 'announcement'
-      ? 'bg-gradient-to-r from-amber-500/90 to-orange-500/90 text-white'
-      : 'bg-white dark:bg-white/15';
+
+  const classes = [
+    'ag-tabs',
+    `ag-tabs--${variant}`,
+    `ag-tabs--${size}`,
+    fullWidth ? 'ag-tabs--full' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <div style={style} className={fullWidth ? 'w-full' : 'inline-flex'}>
-      <PortalGlassTabs
-        aria-label="タブ切り替え"
-        value={activeId}
-        onValueChange={onChange}
-        size={size === 'sm' ? 'sm' : 'md'}
-        highlightClassName={highlightClassName}
-        className={`${fullWidth ? 'w-full justify-between [&_button]:flex-1' : ''} ${className}`}
-        options={tabs.map((tab) => ({
-          value: tab.id,
-          icon: tab.icon,
-          label: (
-            <span className="inline-flex items-center gap-1.5">
-              <span>{tab.label}</span>
-              {tab.badge !== undefined && tab.badge !== null && tab.badge !== '' && (
-                <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-white">
-                  {tab.badge}
-                </span>
-              )}
-            </span>
-          ),
-        }))}
+    <div ref={containerRef} role="tablist" className={classes} style={style}>
+      <span
+        className="ag-tabs-indicator"
+        data-tone={activeTab?.tone || 'primary'}
+        aria-hidden="true"
+        style={{
+          transform: `translate3d(${indicator.left}px, ${indicator.top}px, 0)`,
+          width: `${indicator.width}px`,
+          height: `${indicator.height}px`,
+          opacity: indicator.ready && indicator.width > 0 ? 1 : 0,
+        }}
       />
+      {tabs.map((tab) => {
+        const isActive = tab.id === activeId;
+        return (
+          <button
+            key={tab.id}
+            ref={(el) => {
+              buttonRefs.current[tab.id] = el;
+            }}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            data-tone={tab.tone || 'primary'}
+            className={`ag-tab-btn ${isActive ? 'active' : ''}`}
+            onClick={() => onChange(tab.id)}
+          >
+            {tab.icon && <span className="ag-tab-icon">{tab.icon}</span>}
+            <span>{tab.label}</span>
+            {tab.badge !== undefined && tab.badge !== null && tab.badge !== '' && (
+              <span className="ag-tab-badge">{tab.badge}</span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 };
@@ -140,8 +354,7 @@ export interface FloatingDockProps {
 }
 
 /**
- * Floating iOS 26 Liquid Glass mobile dock: sliding magnifying GlassLens over the active
- * navigation pill + progressive blur bottom scrim + detached Liquid Glass "+" trigger.
+ * Floating Liquid Glass bottom dock for mobile web viewports with gliding active capsule.
  */
 export const FloatingDock: React.FC<FloatingDockProps> = ({
   activeView,
@@ -150,133 +363,128 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   unreadDmCount,
   onHaptic,
 }) => {
-  const { liteMode, androidM3E } = usePortalGlassMode();
-  const normalizedView = activeView === 'intro' ? 'home' : activeView;
+  const dockRef = useRef<HTMLElement | null>(null);
+  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const normalizedView =
+    activeView === 'intro' ? 'home' : activeView;
   const dockKeys = ['home', 'garage', 'timeline', 'messages'] as const;
   const hasActiveDockTab = (dockKeys as readonly string[]).includes(normalizedView);
 
-  const items: {
-    key: 'home' | 'garage' | 'timeline' | 'messages';
-    label: string;
-    Icon: React.ComponentType<{ size?: number; strokeWidth?: number; fill?: string }>;
-    badge?: number;
-  }[] = [
-    { key: 'home', label: 'ホーム', Icon: Home },
-    { key: 'garage', label: 'ガレージ', Icon: Car },
-    { key: 'timeline', label: 'TL', Icon: Flame },
-    { key: 'messages', label: 'DM', Icon: MessageCircle, badge: unreadDmCount },
-  ];
+  const [pill, setPill] = useState<{
+    left: number;
+    width: number;
+    ready: boolean;
+  }>({ left: 0, width: 0, ready: false });
+
+  const updatePill = () => {
+    if (!hasActiveDockTab) {
+      setPill((prev) => ({ ...prev, ready: false }));
+      return;
+    }
+    const activeBtn = itemRefs.current[normalizedView];
+    if (!activeBtn) return;
+    setPill({
+      left: activeBtn.offsetLeft,
+      width: activeBtn.offsetWidth,
+      ready: true,
+    });
+  };
+
+  useLayoutEffect(() => {
+    updatePill();
+  }, [normalizedView, hasActiveDockTab]);
+
+  useEffect(() => {
+    const dock = dockRef.current;
+    if (!dock) return;
+    const handleResize = () => updatePill();
+    window.addEventListener('resize', handleResize);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => updatePill());
+      observer.observe(dock);
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      observer?.disconnect();
+    };
+  }, [normalizedView]);
 
   const handleSelect = (target: 'home' | 'garage' | 'timeline' | 'messages') => {
     onHaptic?.();
     onSelectView(target);
   };
 
-  if (androidM3E) {
+  const renderDockItem = (
+    key: 'home' | 'garage' | 'timeline' | 'messages',
+    label: string,
+    IconComponent: React.ComponentType<any>,
+    badgeCount?: number
+  ) => {
+    const isActive = normalizedView === key;
     return (
-      <nav className="mobile-bottom-nav" aria-label="モバイルナビゲーション">
-        {items.slice(0, 2).map(({ key, label, Icon }) => {
-          const isActive = normalizedView === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              className={`mobile-nav-item ${isActive ? 'active' : ''}`}
-              onClick={() => handleSelect(key)}
-            >
-              <Icon size={22} fill={isActive ? 'currentColor' : 'none'} strokeWidth={isActive ? 2.4 : 1.8} />
-              <span>{label}</span>
-            </button>
-          );
-        })}
-        <button type="button" className="mobile-nav-plus-btn" onClick={onPlusClick} aria-label="新規アクション">
-          <Plus size={24} strokeWidth={2.75} />
-        </button>
-        {items.slice(2).map(({ key, label, Icon, badge }) => {
-          const isActive = normalizedView === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              className={`mobile-nav-item ${isActive ? 'active' : ''}`}
-              onClick={() => handleSelect(key)}
-            >
-              <span className="relative inline-flex">
-                <Icon size={22} fill={isActive ? 'currentColor' : 'none'} strokeWidth={isActive ? 2.4 : 1.8} />
-                {badge !== undefined && badge > 0 && (
-                  <span className="ag-dock-badge">{badge > 9 ? '9+' : badge}</span>
-                )}
-              </span>
-              <span>{label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      <button
+        key={key}
+        ref={(el) => {
+          itemRefs.current[key] = el;
+        }}
+        type="button"
+        className={`ag-dock-item ${isActive ? 'active' : ''}`}
+        onClick={() => handleSelect(key)}
+        aria-current={isActive ? 'page' : undefined}
+      >
+        <span className="ag-dock-item-icon">
+          <IconComponent
+            size={21}
+            fill={isActive ? 'currentColor' : 'none'}
+            strokeWidth={isActive ? 2.35 : 1.85}
+          />
+          {badgeCount !== undefined && badgeCount > 0 && (
+            <span className="ag-dock-badge">
+              {badgeCount > 9 ? '9+' : badgeCount}
+            </span>
+          )}
+        </span>
+        <span className="ag-dock-item-label">{label}</span>
+      </button>
     );
-  }
+  };
 
   return (
-    <div className="portal-floating-dock-wrap progressive-blur-bottom">
-      <nav className="portal-floating-dock" aria-label="モバイルナビゲーション">
-        <div
-          role="radiogroup"
-          aria-label="主要ビュー"
-          data-glass-host=""
-          className="relative isolate flex flex-1 items-center justify-between gap-1 rounded-full border border-white/75 bg-white/75 p-1 shadow-[0_14px_34px_rgba(15,23,42,0.14)] backdrop-blur-xl dark:border-white/15 dark:bg-neutral-900/75 dark:shadow-[0_18px_40px_rgba(0,0,0,0.55)]"
-        >
-          {!liteMode && (
-            <GlassLens value={hasActiveDockTab ? normalizedView : null} orientation="horizontal" />
-          )}
-          {items.map(({ key, label, Icon, badge }) => {
-            const selected = normalizedView === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => handleSelect(key)}
-                className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full py-1.5 px-2 text-[10px] font-bold transition-colors outline-none select-none [[data-glass-moving]_&]:transition-none ${
-                  selected
-                    ? 'text-[#007aff] dark:text-[#38bdf8] [[data-glass-traveling]_&]:text-neutral-500 dark:[[data-glass-traveling]_&]:text-neutral-400'
-                    : 'text-neutral-600 dark:text-neutral-400'
-                }`}
-              >
-                {selected && (
-                  <span
-                    aria-hidden
-                    data-glass-highlight=""
-                    className="absolute inset-0 rounded-full bg-white shadow-sm dark:bg-white/15 [[data-glass-moving]_&]:opacity-0"
-                  />
-                )}
-                <span className="relative z-20 flex items-center justify-center">
-                  <Icon
-                    size={19}
-                    fill={selected ? 'currentColor' : 'none'}
-                    strokeWidth={selected ? 2.4 : 1.85}
-                  />
-                  {badge !== undefined && badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-extrabold text-white shadow">
-                      {badge > 9 ? '9+' : badge}
-                    </span>
-                  )}
-                </span>
-                <span className="relative z-20 leading-none">{label}</span>
-              </button>
-            );
-          })}
-        </div>
+    <nav
+      ref={dockRef}
+      className="ag-floating-dock liquid-glass-dock"
+      aria-label="モバイルナビゲーション"
+    >
+      <span
+        className="ag-dock-active-pill"
+        aria-hidden="true"
+        style={{
+          transform: `translate3d(${pill.left}px, 0, 0) scale(${pill.ready ? 1 : 0.85})`,
+          width: `${pill.width}px`,
+          opacity: pill.ready && pill.width > 0 ? 1 : 0,
+        }}
+      />
 
-        <PortalGlassButton
-          variant="primary"
-          size="lg"
+      {renderDockItem('home', 'ホーム', Home)}
+      {renderDockItem('garage', 'ガレージ', Car)}
+
+      <div className="ag-dock-plus-slot">
+        <button
+          type="button"
+          className="ag-dock-plus-btn"
           onClick={onPlusClick}
           aria-label="新規アクション"
-          className="!h-12 !w-12 !px-0 !rounded-full shadow-[0_10px_28px_rgba(0,122,255,0.38)]"
         >
-          <Plus size={22} strokeWidth={2.75} />
-        </PortalGlassButton>
-      </nav>
-    </div>
+          <Plus size={24} strokeWidth={2.75} />
+        </button>
+      </div>
+
+      {renderDockItem('timeline', 'タイムライン', Flame)}
+      {renderDockItem('messages', 'メッセージ', MessageCircle, unreadDmCount)}
+    </nav>
   );
 };

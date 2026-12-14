@@ -30,13 +30,6 @@ import {
 } from 'lucide-react';
 import { compressImage } from '../utils/helpers';
 import { triggerHaptic, notifyActiveConversation } from '../utils/native';
-import {
-  PortalGlassButton,
-  PortalGlassCheckbox,
-  PortalGlassInput,
-  PortalGlassModal,
-  PortalGlassTabs,
-} from '../components/PortalGlass';
 
 interface DirectMessagesViewProps {
   currentUser: any;
@@ -1214,15 +1207,22 @@ export const DirectMessagesView: React.FC<DirectMessagesViewProps> = ({
               <MessageSquare size={22} style={{ color: 'var(--primary)' }} />
               <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)' }}>メッセージ</h2>
             </div>
-
-            <PortalGlassButton
-              size="sm"
-              variant="primary"
+            
+            <button
               onClick={() => { triggerHaptic('light'); setShowNewDmModal(true); }}
+              className="btn btn-primary"
+              style={{
+                padding: '6px 12px',
+                borderRadius: '10px',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
             >
-              <Plus size={15} />
-              <span>新規作成</span>
-            </PortalGlassButton>
+              <Plus size={16} /> 新規作成
+            </button>
           </div>
 
           {/* Conversations Thread List */}
@@ -1417,12 +1417,15 @@ export const DirectMessagesView: React.FC<DirectMessagesViewProps> = ({
           )}
           {activePartner ? (
             <>
-              {/* Partner Header (Progressive Blur Chrome) */}
-              <div className="progressive-blur-top" style={{
+              {/* Partner Header */}
+              <div style={{
                 padding: '14px 20px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                borderBottom: '1px solid var(--glass-border)',
+                background: theme === 'light' ? 'rgba(255, 255, 255, 0.5)' : 'rgba(10, 15, 25, 0.5)',
+                backdropFilter: 'blur(10px)'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   {isMobile && (
@@ -2214,256 +2217,415 @@ export const DirectMessagesView: React.FC<DirectMessagesViewProps> = ({
       {/* ──────────────────────────────────────────────────────────
           MODAL: Start New DM (新規メッセージ相手検索)
           ────────────────────────────────────────────────────────── */}
-      <PortalGlassModal
-        open={showNewDmModal}
-        onOpenChange={setShowNewDmModal}
-        title="新規メッセージ作成"
-        maxWidthClass="!w-[min(30rem,calc(100%-1.5rem))]"
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <PortalGlassTabs
-            aria-label="会話の種類"
-            value={newDmTab}
-            onValueChange={(next) => {
-              triggerHaptic('light');
-              setNewDmTab(next as 'direct' | 'group');
-            }}
-            className="w-full [&_button]:flex-1"
-            options={[
-              { value: 'direct', label: '1対1チャット', icon: <MessageSquare size={14} /> },
-              { value: 'group', label: 'グループ作成', icon: <Users size={14} /> },
-            ]}
-          />
-
-          {newDmTab === 'direct' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <PortalGlassInput
-                type="text"
-                start={<Search size={16} />}
-                value={searchQuery}
-                onChange={(e) => handleSearchUsers(e.target.value)}
-                onValueChange={(val) => handleSearchUsers(val)}
-                placeholder="ユーザー名やRoblox名で検索..."
-                autoFocus
-                className="w-full"
-              />
-              <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
-                {isSearching ? (
-                  <div style={{ display: 'flex', justifyContent: 'center', padding: '24px' }}>
-                    <Loader2 size={24} className="animate-spin" style={{ color: 'var(--primary)' }} />
-                  </div>
-                ) : searchResults.length > 0 ? (
-                  searchResults.map(user => (
-                    <div
-                      key={user.id}
-                      onClick={() => handleStartChatWithUser(user)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '10px 12px',
-                        borderRadius: '12px',
-                        cursor: 'pointer',
-                        marginBottom: '4px'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <img
-                          src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=2563eb&color=fff`}
-                          alt={user.username}
-                          onError={(e) => handleAvatarError(e, user.username)}
-                          style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }}
-                        />
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)' }}>{user.username}</span>
-                            {user.role === 'admin' && <ShieldCheck size={12} style={{ color: 'var(--primary)' }} />}
-                          </div>
-                          {user.roblox_username && (
-                            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>@{user.roblox_username}</span>
-                          )}
-                        </div>
-                      </div>
-                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--primary)' }}>チャット開始</span>
-                    </div>
-                  ))
-                ) : searchQuery ? (
-                  <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                    該当する市民が見つかりませんでした
-                  </div>
-                ) : (
-                  <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-                    メッセージを送りたい市民の名前を入力してください
-                  </div>
-                )}
-              </div>
+      {showNewDmModal && (
+        <div 
+          onClick={() => setShowNewDmModal(false)}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0, 0, 0, 0.72)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+        >
+          <div 
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '460px',
+              maxHeight: '85vh',
+              background: theme === 'light' ? 'rgba(255, 255, 255, 0.98)' : 'rgba(18, 24, 38, 0.98)',
+              border: '1px solid var(--glass-border)',
+              borderRadius: '24px',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6)'
+            }} 
+            className="animate-scale"
+          >
+            {/* Modal Header */}
+            <div style={{
+              padding: '16px 20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderBottom: '1px solid var(--glass-border)'
+            }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-main)' }}>新規メッセージ作成</h3>
+              <button
+                onClick={() => setShowNewDmModal(false)}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px' }}
+              >
+                <X size={20} />
+              </button>
             </div>
-          )}
 
-          {newDmTab === 'group' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <input
-                  type="text"
-                  value={newGroupIcon}
-                  onChange={(e) => setNewGroupIcon(e.target.value)}
-                  maxLength={4}
-                  title="グループアイコン絵文字"
-                  style={{
-                    width: '44px',
-                    height: '40px',
-                    textAlign: 'center',
-                    fontSize: '1.2rem',
-                    borderRadius: '12px',
-                    background: 'var(--input-bg)',
-                    border: '1px solid var(--glass-border)',
-                    color: 'var(--text-main)',
-                    outline: 'none'
-                  }}
-                />
-                <PortalGlassInput
-                  type="text"
-                  value={newGroupName}
-                  onChange={(e) => setNewGroupName(e.target.value)}
-                  onValueChange={(val) => setNewGroupName(val)}
-                  placeholder="グループ名 (例: ツーリング仲間)..."
-                  maxLength={30}
-                  autoFocus
-                  className="flex-1 w-full"
-                />
-              </div>
+            {/* Tab Switcher: 1対1チャット / グループ作成 */}
+            <div style={{
+              display: 'flex',
+              padding: '6px',
+              margin: '12px 20px 0',
+              borderRadius: '12px',
+              background: theme === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
+              gap: '6px'
+            }}>
+              <button
+                type="button"
+                onClick={() => { triggerHaptic('light'); setNewDmTab('direct'); }}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  padding: '8px',
+                  borderRadius: '9px',
+                  border: 'none',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: newDmTab === 'direct' ? 'var(--primary)' : 'transparent',
+                  color: newDmTab === 'direct' ? '#ffffff' : 'var(--text-muted)',
+                  boxShadow: newDmTab === 'direct' ? '0 2px 8px rgba(37, 99, 235, 0.3)' : 'none',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <MessageSquare size={15} /> 1対1チャット
+              </button>
+              <button
+                type="button"
+                onClick={() => { triggerHaptic('light'); setNewDmTab('group'); }}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  padding: '8px',
+                  borderRadius: '9px',
+                  border: 'none',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: newDmTab === 'group' ? 'var(--primary)' : 'transparent',
+                  color: newDmTab === 'group' ? '#ffffff' : 'var(--text-muted)',
+                  boxShadow: newDmTab === 'group' ? '0 2px 8px rgba(37, 99, 235, 0.3)' : 'none',
+                  transition: 'all 0.15s ease'
+                }}
+              >
+                <Users size={15} /> 👥 グループ作成
+              </button>
+            </div>
 
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                {['👥', '🚗', '🏎️', '🚓', '🚑', '🛠️', '☕', '🎉', '🏢', '⭐'].map(emoji => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    onClick={() => setNewGroupIcon(emoji)}
+            {/* TAB 1: 1対1チャット */}
+            {newDmTab === 'direct' && (
+              <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+                <div style={{ position: 'relative', marginBottom: '14px' }}>
+                  <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => handleSearchUsers(e.target.value)}
+                    placeholder="ユーザー名やRoblox名で検索..."
+                    autoFocus
                     style={{
-                      background: newGroupIcon === emoji ? 'var(--primary-subtle)' : 'transparent',
-                      border: newGroupIcon === emoji ? '1px solid var(--primary)' : '1px solid var(--glass-border)',
-                      borderRadius: '8px',
-                      padding: '4px 6px',
-                      fontSize: '1.1rem',
-                      cursor: 'pointer'
+                      width: '100%',
+                      padding: '10px 20px 10px 42px',
+                      borderRadius: '999px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--input-text)',
+                      fontSize: '16px',
+                      outline: 'none',
+                      boxSizing: 'border-box'
                     }}
-                  >
-                    {emoji}
-                  </button>
-                ))}
+                  />
+                </div>
+
+                <div style={{ flex: 1, maxHeight: '280px', overflowY: 'auto' }}>
+                  {isSearching ? (
+                    <div style={{ display: 'flex', justifyContent: 'center', padding: '24px' }}>
+                      <Loader2 size={24} className="animate-spin" style={{ color: 'var(--primary)' }} />
+                    </div>
+                  ) : searchResults.length > 0 ? (
+                    searchResults.map(user => (
+                      <div
+                        key={user.id}
+                        onClick={() => handleStartChatWithUser(user)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '10px 12px',
+                          borderRadius: '12px',
+                          cursor: 'pointer',
+                          transition: 'background 0.2s',
+                          marginBottom: '4px'
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)'}
+                        onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <img
+                            src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=2563eb&color=fff`}
+                            alt={user.username}
+                            onError={(e) => handleAvatarError(e, user.username)}
+                            style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }}
+                          />
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-main)' }}>{user.username}</span>
+                              {user.role === 'admin' && <ShieldCheck size={12} style={{ color: 'var(--primary)' }} />}
+                            </div>
+                            {user.roblox_username && (
+                              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>@{user.roblox_username}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--primary)' }}>チャット開始</span>
+                      </div>
+                    ))
+                  ) : searchQuery ? (
+                    <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                      該当する市民が見つかりませんでした
+                    </div>
+                  ) : (
+                    <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+                      メッセージを送りたい市民の名前を入力してください
+                    </div>
+                  )}
+                </div>
               </div>
+            )}
 
-              <PortalGlassInput
-                type="text"
-                start={<Search size={16} />}
-                value={searchQuery}
-                onChange={(e) => handleSearchUsers(e.target.value)}
-                onValueChange={(val) => handleSearchUsers(val)}
-                placeholder="参加させる市民を検索して選択..."
-                className="w-full"
-              />
+            {/* TAB 2: 👥 グループ作成 */}
+            {newDmTab === 'group' && (
+              <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '14px', flex: 1, minHeight: 0 }}>
+                {/* Group Name & Icon Input */}
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    value={newGroupIcon}
+                    onChange={(e) => setNewGroupIcon(e.target.value)}
+                    maxLength={4}
+                    title="グループアイコン絵文字"
+                    style={{
+                      width: '46px',
+                      height: '42px',
+                      textAlign: 'center',
+                      fontSize: '1.3rem',
+                      borderRadius: '12px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--text-main)',
+                      outline: 'none'
+                    }}
+                  />
+                  <input
+                    type="text"
+                    value={newGroupName}
+                    onChange={(e) => setNewGroupName(e.target.value)}
+                    placeholder="グループ名を入力 (例: ツーリング仲間)..."
+                    maxLength={30}
+                    autoFocus
+                    style={{
+                      flex: 1,
+                      padding: '10px 14px',
+                      borderRadius: '12px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--input-text)',
+                      fontSize: '16px',
+                      fontWeight: 600,
+                      outline: 'none'
+                    }}
+                  />
+                </div>
 
-              {selectedGroupMembers.length > 0 && (
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', maxHeight: '64px', overflowY: 'auto' }}>
-                  {selectedGroupMembers.map(user => (
-                    <div
-                      key={user.id}
+                {/* Quick Icon Selector */}
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  {['👥', '🚗', '🏎️', '🚓', '🚑', '🛠️', '☕', '🎉', '🏢', '⭐'].map(emoji => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => setNewGroupIcon(emoji)}
                       style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        padding: '3px 8px',
-                        borderRadius: '999px',
-                        background: 'var(--primary-subtle)',
-                        border: '1px solid var(--primary-border)',
-                        color: 'var(--primary)',
-                        fontSize: '0.78rem',
-                        fontWeight: 700
+                        background: newGroupIcon === emoji ? 'var(--primary-subtle)' : 'transparent',
+                        border: newGroupIcon === emoji ? '1px solid var(--primary)' : '1px solid var(--glass-border)',
+                        borderRadius: '8px',
+                        padding: '4px 6px',
+                        fontSize: '1.1rem',
+                        cursor: 'pointer'
                       }}
                     >
-                      <span>{user.username}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleGroupMember(user)}
-                        style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: 0, display: 'flex' }}
-                      >
-                        <X size={12} />
-                      </button>
-                    </div>
+                      {emoji}
+                    </button>
                   ))}
                 </div>
-              )}
 
-              <div style={{ maxHeight: '180px', overflowY: 'auto' }}>
-                {isSearching ? (
-                  <div style={{ display: 'flex', justifyContent: 'center', padding: '16px' }}>
-                    <Loader2 size={20} className="animate-spin" style={{ color: 'var(--primary)' }} />
-                  </div>
-                ) : searchResults.length > 0 ? (
-                  searchResults.map(user => {
-                    const isSelected = selectedGroupMembers.some(u => u.id === user.id);
-                    return (
+                {/* Member Search Input */}
+                <div style={{ position: 'relative' }}>
+                  <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => handleSearchUsers(e.target.value)}
+                    placeholder="参加させる市民を検索して選択..."
+                    style={{
+                      width: '100%',
+                      padding: '10px 16px 10px 40px',
+                      borderRadius: '999px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--input-text)',
+                      fontSize: '16px',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+
+                {/* Selected Members Chips */}
+                {selectedGroupMembers.length > 0 && (
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', maxHeight: '64px', overflowY: 'auto' }}>
+                    {selectedGroupMembers.map(user => (
                       <div
                         key={user.id}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '8px 10px',
-                          borderRadius: '10px',
-                          background: isSelected ? 'var(--primary-subtle)' : 'transparent',
-                          marginBottom: '4px'
+                          gap: '6px',
+                          padding: '3px 8px',
+                          borderRadius: '999px',
+                          background: 'var(--primary-subtle)',
+                          border: '1px solid var(--primary-border)',
+                          color: 'var(--primary)',
+                          fontSize: '0.78rem',
+                          fontWeight: 700
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <img
-                            src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=2563eb&color=fff`}
-                            alt={user.username}
-                            onError={(e) => handleAvatarError(e, user.username)}
-                            style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
-                          />
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{user.username}</span>
-                              {user.role === 'admin' && <ShieldCheck size={12} style={{ color: 'var(--primary)' }} />}
-                            </div>
-                            {user.roblox_username && (
-                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>@{user.roblox_username}</span>
-                            )}
-                          </div>
-                        </div>
-                        <PortalGlassCheckbox
-                          checked={isSelected}
-                          onChange={() => handleToggleGroupMember(user)}
-                        />
+                        <span>{user.username}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleGroupMember(user)}
+                          style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: 0, display: 'flex' }}
+                        >
+                          <X size={12} />
+                        </button>
                       </div>
-                    );
-                  })
-                ) : searchQuery ? (
-                  <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-                    該当する市民が見つかりませんでした
-                  </div>
-                ) : (
-                  <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                    名前を入力してメンバーを検索してください
+                    ))}
                   </div>
                 )}
-              </div>
 
-              <PortalGlassButton
-                variant="primary"
-                size="lg"
-                onClick={handleCreateGroup}
-                disabled={!newGroupName.trim() || selectedGroupMembers.length === 0 || isCreatingGroup}
-                className="w-full"
-              >
-                {isCreatingGroup ? <Loader2 size={16} className="animate-spin" /> : <Users size={16} />}
-                <span>グループを作成 ({selectedGroupMembers.length}名)</span>
-              </PortalGlassButton>
-            </div>
-          )}
+                {/* Member Candidate Results */}
+                <div style={{ flex: 1, maxHeight: '180px', overflowY: 'auto' }}>
+                  {isSearching ? (
+                    <div style={{ display: 'flex', justifyContent: 'center', padding: '16px' }}>
+                      <Loader2 size={20} className="animate-spin" style={{ color: 'var(--primary)' }} />
+                    </div>
+                  ) : searchResults.length > 0 ? (
+                    searchResults.map(user => {
+                      const isSelected = selectedGroupMembers.some(u => u.id === user.id);
+                      return (
+                        <div
+                          key={user.id}
+                          onClick={() => handleToggleGroupMember(user)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '8px 10px',
+                            borderRadius: '10px',
+                            cursor: 'pointer',
+                            background: isSelected ? 'var(--primary-subtle)' : 'transparent',
+                            marginBottom: '4px'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <img
+                              src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=2563eb&color=fff`}
+                              alt={user.username}
+                              onError={(e) => handleAvatarError(e, user.username)}
+                              style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
+                            />
+                            <div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{user.username}</span>
+                                {user.role === 'admin' && <ShieldCheck size={12} style={{ color: 'var(--primary)' }} />}
+                              </div>
+                              {user.roblox_username && (
+                                <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>@{user.roblox_username}</span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div style={{
+                            width: '20px',
+                            height: '20px',
+                            borderRadius: '6px',
+                            border: isSelected ? 'none' : '2px solid var(--text-muted)',
+                            background: isSelected ? 'var(--primary)' : 'transparent',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: '#fff'
+                          }}>
+                            {isSelected && <Check size={14} />}
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : searchQuery ? (
+                    <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+                      該当する市民が見つかりませんでした
+                    </div>
+                  ) : (
+                    <div style={{ textAlign: 'center', padding: '16px', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                      名前を入力してメンバーを検索してください
+                    </div>
+                  )}
+                </div>
+
+                {/* Create Group Action Button */}
+                <button
+                  type="button"
+                  onClick={handleCreateGroup}
+                  disabled={!newGroupName.trim() || selectedGroupMembers.length === 0 || isCreatingGroup}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    borderRadius: '12px',
+                    background: 'var(--primary)',
+                    color: '#fff',
+                    border: 'none',
+                    fontWeight: 800,
+                    fontSize: '0.9rem',
+                    cursor: !newGroupName.trim() || selectedGroupMembers.length === 0 || isCreatingGroup ? 'not-allowed' : 'pointer',
+                    opacity: !newGroupName.trim() || selectedGroupMembers.length === 0 || isCreatingGroup ? 0.6 : 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)'
+                  }}
+                >
+                  {isCreatingGroup ? <Loader2 size={18} className="animate-spin" /> : <Users size={18} />}
+                  <span>グループを作成 ({selectedGroupMembers.length}名)</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </PortalGlassModal>
+      )}
 
       {/* ──────────────────────────────────────────────────────────
           MODAL: Zoom Image with Download Option
@@ -2660,231 +2822,494 @@ export const DirectMessagesView: React.FC<DirectMessagesViewProps> = ({
       {/* ──────────────────────────────────────────────────────────
           MODAL: Group Info & Member Management
           ────────────────────────────────────────────────────────── */}
-      <PortalGlassModal
-        open={showGroupInfoModal && !!activePartner?.is_group}
-        onOpenChange={setShowGroupInfoModal}
-        title="グループ情報"
-        maxWidthClass="!w-[min(29rem,calc(100%-1.5rem))]"
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ padding: '14px', borderRadius: '16px', background: 'rgba(128,128,128,0.06)', border: '1px solid var(--glass-border)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-muted)' }}>グループ名・アイコンの変更</div>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <input
-                type="text"
-                value={editGroupIcon}
-                onChange={(e) => setEditGroupIcon(e.target.value)}
-                maxLength={4}
-                style={{ width: '44px', height: '40px', textAlign: 'center', fontSize: '1.2rem', borderRadius: '12px', background: 'var(--input-bg)', border: '1px solid var(--glass-border)', color: 'var(--text-main)', outline: 'none' }}
-                title="アイコン絵文字"
-              />
-              <PortalGlassInput
-                type="text"
-                value={editGroupName}
-                onChange={(e) => setEditGroupName(e.target.value)}
-                onValueChange={(val) => setEditGroupName(val)}
-                placeholder="グループ名"
-                maxLength={30}
-                className="flex-1 w-full"
-              />
-            </div>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {['👥', '🚗', '🏎️', '🚓', '🚑', '🛠️', '☕', '🎉', '🏢', '⭐'].map(emoji => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() => setEditGroupIcon(emoji)}
-                  style={{
-                    background: editGroupIcon === emoji ? 'var(--primary-subtle)' : 'transparent',
-                    border: editGroupIcon === emoji ? '1px solid var(--primary)' : '1px solid var(--glass-border)',
-                    borderRadius: '8px',
-                    padding: '4px 6px',
-                    fontSize: '1.05rem',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
-            <PortalGlassButton
-              variant="primary"
-              size="md"
-              onClick={handleSaveGroupInfo}
-              disabled={isSavingGroupInfo || !editGroupName.trim()}
-              className="w-full"
-            >
-              {isSavingGroupInfo ? <Loader2 size={15} className="animate-spin" /> : <Edit3 size={14} />}
-              <span>変更を保存</span>
-            </PortalGlassButton>
-          </div>
-
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-              <span style={{ fontSize: '0.84rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                👥 メンバー ({groupMembers.length}名)
-              </span>
-              <PortalGlassButton
-                size="sm"
-                variant="glass"
-                onClick={() => {
-                  setSelectedAddMembers([]);
-                  setAddMemberQuery('');
-                  setAddMemberResults([]);
-                  setShowAddMembersModal(true);
-                }}
+      {showGroupInfoModal && activePartner?.is_group && (
+        <div
+          onClick={() => setShowGroupInfoModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.72)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '440px',
+              maxHeight: '85vh',
+              background: theme === 'light' ? 'rgba(255, 255, 255, 0.98)' : 'rgba(18, 24, 38, 0.98)',
+              border: '1px solid var(--glass-border)',
+              borderRadius: '24px',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6)'
+            }}
+            className="animate-scale"
+          >
+            {/* Header */}
+            <div style={{
+              padding: '16px 20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderBottom: '1px solid var(--glass-border)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Users size={18} style={{ color: 'var(--primary)' }} />
+                <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-main)' }}>グループ情報</h3>
+              </div>
+              <button
+                onClick={() => setShowGroupInfoModal(false)}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px' }}
               >
-                <UserPlus size={14} />
-                <span>メンバーを追加</span>
-              </PortalGlassButton>
+                <X size={20} />
+              </button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '210px', overflowY: 'auto' }}>
-              {groupMembers.map((m) => (
-                <div
-                  key={m.id}
+
+            {/* Content Body */}
+            <div style={{ padding: '20px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              {/* Group Name & Icon Edit Card */}
+              <div style={{
+                padding: '16px',
+                borderRadius: '16px',
+                background: theme === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.02)',
+                border: '1px solid var(--glass-border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px'
+              }}>
+                <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-muted)' }}>グループ名・アイコンの変更</div>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    value={editGroupIcon}
+                    onChange={(e) => setEditGroupIcon(e.target.value)}
+                    maxLength={4}
+                    style={{
+                      width: '48px',
+                      height: '42px',
+                      textAlign: 'center',
+                      fontSize: '1.3rem',
+                      borderRadius: '12px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--text-main)',
+                      outline: 'none'
+                    }}
+                    title="アイコン絵文字"
+                  />
+                  <input
+                    type="text"
+                    value={editGroupName}
+                    onChange={(e) => setEditGroupName(e.target.value)}
+                    placeholder="グループ名"
+                    maxLength={30}
+                    style={{
+                      flex: 1,
+                      padding: '10px 14px',
+                      borderRadius: '12px',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--input-text)',
+                      fontSize: '16px',
+                      fontWeight: 600,
+                      outline: 'none'
+                    }}
+                  />
+                </div>
+
+                {/* Quick Emoji Bar for Edit */}
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  {['👥', '🚗', '🏎️', '🚓', '🚑', '🛠️', '☕', '🎉', '🏢', '⭐'].map(emoji => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => setEditGroupIcon(emoji)}
+                      style={{
+                        background: editGroupIcon === emoji ? 'var(--primary-subtle)' : 'transparent',
+                        border: editGroupIcon === emoji ? '1px solid var(--primary)' : '1px solid var(--glass-border)',
+                        borderRadius: '8px',
+                        padding: '4px 6px',
+                        fontSize: '1.1rem',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSaveGroupInfo}
+                  disabled={isSavingGroupInfo || !editGroupName.trim()}
                   style={{
+                    padding: '8px 16px',
+                    borderRadius: '10px',
+                    background: 'var(--primary)',
+                    color: '#fff',
+                    border: 'none',
+                    fontWeight: 700,
+                    fontSize: '0.85rem',
+                    cursor: isSavingGroupInfo || !editGroupName.trim() ? 'not-allowed' : 'pointer',
+                    opacity: isSavingGroupInfo || !editGroupName.trim() ? 0.6 : 1,
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 12px',
-                    borderRadius: '12px',
-                    background: 'rgba(128,128,128,0.05)',
-                    border: '1px solid var(--glass-border)'
+                    justifyContent: 'center',
+                    gap: '6px',
+                    transition: 'all 0.2s'
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <img
-                      src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.username)}&background=2563eb&color=fff`}
-                      alt={m.username}
-                      onError={(e) => handleAvatarError(e, m.username)}
-                      style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
-                    />
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{m.username}</span>
-                        {m.id === currentUser.id && <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>(あなた)</span>}
-                        {m.user_role === 'admin' && <ShieldCheck size={12} style={{ color: 'var(--primary)' }} />}
-                      </div>
-                      {m.roblox_username && <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>@{m.roblox_username}</span>}
-                    </div>
-                  </div>
-                  {m.role === 'owner' ? (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '8px', background: 'rgba(234, 179, 8, 0.15)', color: '#eab308', fontSize: '0.72rem', fontWeight: 800 }}>
-                      <Crown size={12} /> オーナー
-                    </span>
-                  ) : (
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>メンバー</span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
+                  {isSavingGroupInfo ? <Loader2 size={16} className="animate-spin" /> : <Edit3 size={15} />}
+                  <span>変更を保存</span>
+                </button>
+              </div>
 
-          <PortalGlassButton variant="danger" size="md" onClick={handleLeaveGroup} className="w-full">
-            <LogOut size={15} />
-            <span>グループを退出する</span>
-          </PortalGlassButton>
-        </div>
-      </PortalGlassModal>
-
-      <PortalGlassModal
-        open={showAddMembersModal}
-        onOpenChange={setShowAddMembersModal}
-        title="メンバーを追加"
-        maxWidthClass="!w-[min(27rem,calc(100%-1.5rem))]"
-        footer={
-          <PortalGlassButton
-            variant="primary"
-            size="lg"
-            onClick={handleAddMembersToGroup}
-            disabled={selectedAddMembers.length === 0 || isAddingMembers}
-            className="w-full"
-          >
-            {isAddingMembers ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />}
-            <span>追加する ({selectedAddMembers.length}名)</span>
-          </PortalGlassButton>
-        }
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <PortalGlassInput
-            type="text"
-            start={<Search size={16} />}
-            value={addMemberQuery}
-            onChange={(e) => handleSearchAddMembers(e.target.value)}
-            onValueChange={(val) => handleSearchAddMembers(val)}
-            placeholder="追加する市民を検索..."
-            autoFocus
-            className="w-full"
-          />
-
-          {selectedAddMembers.length > 0 && (
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', maxHeight: '70px', overflowY: 'auto' }}>
-              {selectedAddMembers.map(user => (
-                <div
-                  key={user.id}
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '3px 8px', borderRadius: '999px', background: 'var(--primary-subtle)', border: '1px solid var(--primary-border)', color: 'var(--primary)', fontSize: '0.78rem', fontWeight: 700 }}
-                >
-                  <span>{user.username}</span>
+              {/* Members Section */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                    👥 メンバー ({groupMembers.length}名)
+                  </span>
                   <button
-                    type="button"
-                    onClick={() => setSelectedAddMembers(prev => prev.filter(u => u.id !== user.id))}
-                    style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: 0, display: 'flex' }}
+                    onClick={() => {
+                      setSelectedAddMembers([]);
+                      setAddMemberQuery('');
+                      setAddMemberResults([]);
+                      setShowAddMembersModal(true);
+                    }}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '4px 10px',
+                      borderRadius: '8px',
+                      background: 'var(--primary-subtle)',
+                      border: '1px solid var(--primary-border)',
+                      color: 'var(--primary)',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
                   >
-                    <X size={12} />
+                    <UserPlus size={14} /> メンバーを追加
                   </button>
                 </div>
-              ))}
-            </div>
-          )}
 
-          <div style={{ maxHeight: '220px', overflowY: 'auto' }}>
-            {addMemberResults.length > 0 ? (
-              addMemberResults.map(user => {
-                const isSelected = selectedAddMembers.some(u => u.id === user.id);
-                return (
-                  <div
-                    key={user.id}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', borderRadius: '10px', background: isSelected ? 'var(--primary-subtle)' : 'transparent', marginBottom: '4px' }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <img
-                        src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=2563eb&color=fff`}
-                        alt={user.username}
-                        onError={(e) => handleAvatarError(e, user.username)}
-                        style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
-                      />
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{user.username}</span>
-                          {user.role === 'admin' && <ShieldCheck size={12} style={{ color: 'var(--primary)' }} />}
-                        </div>
-                        {user.roblox_username && <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>@{user.roblox_username}</span>}
-                      </div>
-                    </div>
-                    <PortalGlassCheckbox
-                      checked={isSelected}
-                      onChange={() => {
-                        triggerHaptic('light');
-                        setSelectedAddMembers(prev =>
-                          prev.some(u => u.id === user.id) ? prev.filter(u => u.id !== user.id) : [...prev, user]
-                        );
+                <div style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '6px',
+                  maxHeight: '220px',
+                  overflowY: 'auto'
+                }}>
+                  {groupMembers.map((m) => (
+                    <div
+                      key={m.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '8px 12px',
+                        borderRadius: '12px',
+                        background: theme === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 0, 0, 0.02)',
+                        border: '1px solid var(--glass-border)'
                       }}
-                    />
-                  </div>
-                );
-              })
-            ) : addMemberQuery ? (
-              <div style={{ textAlign: 'center', padding: '24px 10px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-                追加可能な市民が見つかりませんでした
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <img
+                          src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.username)}&background=2563eb&color=fff`}
+                          alt={m.username}
+                          onError={(e) => handleAvatarError(e, m.username)}
+                          style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover' }}
+                        />
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                              {m.username}
+                            </span>
+                            {m.id === currentUser.id && (
+                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>(あなた)</span>
+                            )}
+                            {m.user_role === 'admin' && (
+                              <ShieldCheck size={12} style={{ color: 'var(--primary)' }} />
+                            )}
+                          </div>
+                          {m.roblox_username && (
+                            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>@{m.roblox_username}</span>
+                          )}
+                        </div>
+                      </div>
+
+                      {m.role === 'owner' ? (
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '3px 8px',
+                          borderRadius: '8px',
+                          background: 'rgba(234, 179, 8, 0.15)',
+                          color: '#eab308',
+                          fontSize: '0.72rem',
+                          fontWeight: 800
+                        }}>
+                          <Crown size={12} /> オーナー
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                          メンバー
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
-            ) : (
-              <div style={{ textAlign: 'center', padding: '24px 10px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-                追加したい市民の名前を入力して検索してください
+
+              {/* Danger Zone: Leave Group */}
+              <div style={{ paddingTop: '8px', borderTop: '1px solid var(--glass-border)' }}>
+                <button
+                  type="button"
+                  onClick={handleLeaveGroup}
+                  style={{
+                    width: '100%',
+                    padding: '10px',
+                    borderRadius: '12px',
+                    background: 'rgba(239, 68, 68, 0.1)',
+                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    color: '#ef4444',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  <LogOut size={16} /> グループを退出する
+                </button>
               </div>
-            )}
+            </div>
           </div>
         </div>
-      </PortalGlassModal>
+      )}
+
+      {/* ──────────────────────────────────────────────────────────
+          MODAL: Add Members to Existing Group
+          ────────────────────────────────────────────────────────── */}
+      {showAddMembersModal && (
+        <div
+          onClick={() => setShowAddMembersModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.72)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 10000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: '420px',
+              maxHeight: '80vh',
+              background: theme === 'light' ? 'rgba(255, 255, 255, 0.98)' : 'rgba(18, 24, 38, 0.98)',
+              border: '1px solid var(--glass-border)',
+              borderRadius: '24px',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6)'
+            }}
+            className="animate-scale"
+          >
+            {/* Header */}
+            <div style={{
+              padding: '16px 20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              borderBottom: '1px solid var(--glass-border)'
+            }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-main)' }}>メンバーを追加</h3>
+              <button
+                onClick={() => setShowAddMembersModal(false)}
+                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '4px' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Content Body */}
+            <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, minHeight: 0 }}>
+              {/* Search Input */}
+              <div style={{ position: 'relative' }}>
+                <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                <input
+                  type="text"
+                  value={addMemberQuery}
+                  onChange={(e) => handleSearchAddMembers(e.target.value)}
+                  placeholder="追加する市民を検索..."
+                  autoFocus
+                  style={{
+                    width: '100%',
+                    padding: '10px 16px 10px 40px',
+                    borderRadius: '999px',
+                    background: 'var(--input-bg)',
+                    border: '1px solid var(--glass-border)',
+                    color: 'var(--input-text)',
+                    fontSize: '16px',
+                    outline: 'none',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              {/* Selected Chips */}
+              {selectedAddMembers.length > 0 && (
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', maxHeight: '70px', overflowY: 'auto' }}>
+                  {selectedAddMembers.map(user => (
+                    <div
+                      key={user.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        padding: '3px 8px',
+                        borderRadius: '999px',
+                        background: 'var(--primary-subtle)',
+                        border: '1px solid var(--primary-border)',
+                        color: 'var(--primary)',
+                        fontSize: '0.78rem',
+                        fontWeight: 700
+                      }}
+                    >
+                      <span>{user.username}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAddMembers(prev => prev.filter(u => u.id !== user.id))}
+                        style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: 0, display: 'flex' }}
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Candidate Results */}
+              <div style={{ flex: 1, overflowY: 'auto', minHeight: '150px' }}>
+                {addMemberResults.length > 0 ? (
+                  addMemberResults.map(user => {
+                    const isSelected = selectedAddMembers.some(u => u.id === user.id);
+                    return (
+                      <div
+                        key={user.id}
+                        onClick={() => {
+                          triggerHaptic('light');
+                          setSelectedAddMembers(prev => 
+                            prev.some(u => u.id === user.id) ? prev.filter(u => u.id !== user.id) : [...prev, user]
+                          );
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '8px 10px',
+                          borderRadius: '10px',
+                          cursor: 'pointer',
+                          background: isSelected ? 'var(--primary-subtle)' : 'transparent',
+                          marginBottom: '4px'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <img
+                            src={user.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=2563eb&color=fff`}
+                            alt={user.username}
+                            onError={(e) => handleAvatarError(e, user.username)}
+                            style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
+                          />
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>{user.username}</span>
+                              {user.role === 'admin' && <ShieldCheck size={12} style={{ color: 'var(--primary)' }} />}
+                            </div>
+                            {user.roblox_username && (
+                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>@{user.roblox_username}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div style={{
+                          width: '20px',
+                          height: '20px',
+                          borderRadius: '6px',
+                          border: isSelected ? 'none' : '2px solid var(--text-muted)',
+                          background: isSelected ? 'var(--primary)' : 'transparent',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: '#fff'
+                        }}>
+                          {isSelected && <Check size={14} />}
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : addMemberQuery ? (
+                  <div style={{ textAlign: 'center', padding: '24px 10px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+                    追加可能な市民が見つかりませんでした
+                  </div>
+                ) : (
+                  <div style={{ textAlign: 'center', padding: '24px 10px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+                    追加したい市民の名前を入力して検索してください
+                  </div>
+                )}
+              </div>
+
+              {/* Add Button */}
+              <button
+                type="button"
+                onClick={handleAddMembersToGroup}
+                disabled={selectedAddMembers.length === 0 || isAddingMembers}
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  borderRadius: '12px',
+                  background: 'var(--primary)',
+                  color: '#fff',
+                  border: 'none',
+                  fontWeight: 800,
+                  fontSize: '0.9rem',
+                  cursor: selectedAddMembers.length === 0 || isAddingMembers ? 'not-allowed' : 'pointer',
+                  opacity: selectedAddMembers.length === 0 || isAddingMembers ? 0.6 : 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 14px rgba(37, 99, 235, 0.3)'
+                }}
+              >
+                {isAddingMembers ? <Loader2 size={18} className="animate-spin" /> : <UserPlus size={18} />}
+                <span>追加する ({selectedAddMembers.length}名)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

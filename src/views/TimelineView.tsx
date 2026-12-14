@@ -33,13 +33,6 @@ import {
 import { compressImage, compressVideo, isSlowConnection, compressDualImage } from '../utils/helpers';
 import { parseImages, getImageUrl } from '../components/UIBase';
 import { AnimatedTabs } from '../components/AceternityUI';
-import {
-  PortalGlassButton,
-  PortalGlassInput,
-  PortalGlassModal,
-  PortalGlassSelect,
-  PortalGlassSwitch,
-} from '../components/PortalGlass';
 import { ProgressiveImage } from '../components/ProgressiveImage';
 import { triggerHaptic, getLiveProgress, isNative } from '../utils/native';
 import { Capacitor } from '@capacitor/core';
@@ -3364,45 +3357,58 @@ export const TimelineView = ({ currentUser, isMobile, theme, targetPostId, onCle
       )}
 
       {/* Header with Manual Refresh Button */}
-      <div className="appllama-view-enter" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <span className="portal-kicker">COMMUNITY FEED</span>
-          <h2 className="portal-h1" style={{ margin: '2px 0 0' }}>市民タイムライン</h2>
-          <p style={{ color: theme === 'light' ? 'var(--text-muted)' : '#cbd5e1', margin: '4px 0 0', fontSize: '0.9rem' }}>ぴっざぁ市民のひとりごとや写真を共有しよう。</p>
+          <h2 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>市民タイムライン</h2>
+          <p style={{ color: theme === 'light' ? 'var(--text-muted)' : '#cbd5e1', margin: '4px 0 0' }}>ぴっざぁ市民のひとりごとや写真を共有しよう。</p>
         </div>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           {!isMobile && (
-            <PortalGlassButton
-              size="md"
-              variant="glass"
-              onClick={() => { triggerHaptic('light'); fetchPosts(); }}
+            <button 
+              onClick={() => { triggerHaptic('light'); fetchPosts(); }} 
               disabled={isLoading}
+              className="btn-icon btn-secondary composer-interactive-btn"
+              style={{ 
+                width: '38px', 
+                height: '38px', 
+                minWidth: '38px', 
+                minHeight: '38px', 
+                borderRadius: '50%', 
+                padding: 0, 
+                display: 'inline-flex', 
+                alignItems: 'center', 
+                justifyContent: 'center',
+                color: theme === 'dark' ? '#ffffff' : 'var(--text-main)',
+                background: theme === 'dark' ? 'rgba(255, 255, 255, 0.12)' : 'var(--btn-secondary-bg)',
+                border: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.18)' : '1px solid var(--glass-border)',
+                boxShadow: theme === 'dark' ? '0 2px 10px rgba(0, 0, 0, 0.4)' : undefined,
+                cursor: isLoading ? 'not-allowed' : 'pointer',
+                flexShrink: 0
+              }}
               title="再読み込み"
-              aria-label="再読み込み"
-              className="!w-10 !px-0"
             >
-              <RotateCcw size={16} className={isLoading ? 'animate-spin' : undefined} strokeWidth={2.3} />
-            </PortalGlassButton>
+              <RotateCcw size={18} className={isLoading ? 'animate-spin' : undefined} strokeWidth={2.5} style={{ color: theme === 'dark' ? '#ffffff' : 'currentColor', stroke: theme === 'dark' ? '#ffffff' : 'currentColor', flexShrink: 0 }} />
+            </button>
           )}
           {!isMobile && (
-            <PortalGlassButton
-              size="md"
-              variant="primary"
+            <button 
               onClick={() => {
                 triggerHaptic('light');
                 setComposerMode('post');
                 setIsAnnouncement(false);
                 setShowComposerModal(true);
-              }}
+              }} 
+              className="btn btn-primary composer-interactive-btn"
+              style={{ padding: '10px 22px', borderRadius: '999px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <Plus size={18} strokeWidth={2.6} />
               <span>ポストする</span>
-            </PortalGlassButton>
+            </button>
           )}
         </div>
       </div>
 
-      {/* Recommended vs Following Feed Tab Bar (WebGL2 GlassTabs via AnimatedTabs) */}
+      {/* Recommended vs Following Feed Tab Bar (Animated Tabs) */}
       <AnimatedTabs
         tabs={[
           { id: 'all', label: 'おすすめ' },
@@ -3418,26 +3424,77 @@ export const TimelineView = ({ currentUser, isMobile, theme, targetPostId, onCle
         fullWidth
       />
 
-      {/* Liquid Glass Search Bar with live suggestions */}
+      {/* Sleek Glassmorphic Search Bar with suggestions */}
       <div ref={searchContainerRef} style={{ position: 'relative', width: '100%', zIndex: 100 }}>
-        <PortalGlassInput
-          type="text"
-          size="md"
-          start={<Search size={17} />}
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          onValueChange={(val) => {
-            setSearchQuery(val);
-            if (!val) {
-              triggerHaptic('light');
-              showToast('検索解除', 'タイムラインの絞り込みを解除しました。', 'info');
-            }
-          }}
-          onFocus={() => setIsSearchFocused(true)}
-          placeholder="タイムライン内を検索..."
-          clearLabel="検索をクリア"
-          className="w-full"
-        />
+        <div style={{ position: 'relative', width: '100%' }}>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="タイムライン内を検索..."
+            style={{
+              width: '100%',
+              padding: '12px 20px 12px 46px',
+              borderRadius: '999px',
+              background: 'var(--panel-bg)',
+              border: 'none',
+              color: 'var(--text-main)',
+              fontSize: '16px',
+              outline: 'none',
+              transition: 'all 0.2s ease',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)'
+            }}
+            onFocus={e => {
+              setIsSearchFocused(true);
+              e.currentTarget.style.boxShadow = '0 0 0 3px rgba(37, 99, 235, 0.18)';
+            }}
+            onBlur={e => {
+              e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.04)';
+            }}
+          />
+          <Search 
+            size={18} 
+            style={{ 
+              position: 'absolute', 
+              left: '16px', 
+              top: '50%', 
+              transform: 'translateY(-50%)', 
+              color: searchQuery ? 'var(--primary)' : 'var(--text-muted)',
+              transition: 'color 0.2s ease',
+              pointerEvents: 'none'
+            }} 
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => { 
+                triggerHaptic('light'); 
+                setSearchQuery(''); 
+                showToast('検索解除', 'タイムラインの絞り込みを解除しました。', 'info');
+              }}
+              style={{
+                position: 'absolute',
+                right: '16px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-muted)',
+                cursor: 'pointer',
+                padding: '4px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: '50%',
+                transition: 'background 0.2s'
+              }}
+              onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
+              onMouseLeave={e => e.currentTarget.style.background = 'none'}
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
 
         {/* Suggestion Dropdown List (X-style) */}
         {isSearchFocused && searchQuery.trim().length >= 1 && (
@@ -3565,421 +3622,795 @@ export const TimelineView = ({ currentUser, isMobile, theme, targetPostId, onCle
         )}
       </div>
 
-      {/* New Post / Admin Announcement Creator Modal (WebGL2 GlassDialog + GlassTabs + Sticky Footer) */}
-      <PortalGlassModal
-        open={showComposerModal}
-        onOpenChange={(open) => {
-          if (!open && !isSubmitting) setShowComposerModal(false);
-        }}
-        maxWidthClass="!w-[min(39rem,calc(100%-1.5rem))]"
-        footer={
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {isCompressingVideo && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Loader2 size={14} className="animate-spin" style={{ color: 'var(--primary)' }} />
-                  <span style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 600 }}>圧縮中...</span>
+      {/* New Post / Admin Announcement Creator Modal (Optimized for Mobile & PC with Rounded UI & Spring Animations) */}
+      {showComposerModal && createPortal(
+        <div 
+          onClick={() => {
+            if (!isSubmitting) setShowComposerModal(false);
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: theme === 'dark' ? 'rgba(6, 8, 14, 0.72)' : 'rgba(15, 23, 42, 0.45)',
+            backdropFilter: 'blur(12px) saturate(160%)',
+            WebkitBackdropFilter: 'blur(12px) saturate(160%)',
+            display: 'flex',
+            alignItems: isMobile ? 'flex-start' : 'center',
+            justifyContent: 'center',
+            zIndex: 10005,
+            overflowY: 'auto',
+            padding: isMobile
+              ? 'calc(16px + max(env(safe-area-inset-top, 0px), var(--safe-top, 16px))) 12px calc(28px + max(env(safe-area-inset-bottom, 0px), var(--safe-bottom, 16px)))'
+              : '24px',
+            animation: 'composerBackdropIn 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
+          }}
+        >
+          <div 
+            onClick={e => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: isMobile ? '100%' : '620px',
+              maxHeight: isMobile ? 'calc(100dvh - 48px - var(--safe-top, 16px) - var(--safe-bottom, 16px))' : '88vh',
+              margin: isMobile ? 'auto 0' : 0,
+              display: 'flex',
+              flexDirection: 'column',
+              animation: isMobile
+                ? 'composerSheetSpringIn 0.34s cubic-bezier(0.22, 1, 0.36, 1)'
+                : 'composerCardSpringIn 0.3s cubic-bezier(0.22, 1, 0.36, 1)'
+            }}
+          >
+            <form
+              onSubmit={handleCreatePost}
+              className="glass card liquid-glass-strong"
+              style={{
+                padding: isMobile ? '18px 18px 20px' : '28px',
+                borderRadius: '26px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: isMobile ? '14px' : '18px',
+                background: theme === 'dark'
+                  ? (composerMode === 'announcement'
+                      ? 'linear-gradient(135deg, rgba(59, 130, 246, 0.16) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.015) 100%), rgba(14, 20, 36, 0.72)'
+                      : 'linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.015) 100%), rgba(14, 19, 32, 0.72)')
+                  : (composerMode === 'announcement'
+                      ? 'linear-gradient(135deg, rgba(239, 246, 255, 0.90) 0%, rgba(255, 255, 255, 0.74) 50%, rgba(255, 255, 255, 0.62) 100%)'
+                      : 'linear-gradient(135deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 255, 255, 0.72) 50%, rgba(255, 255, 255, 0.58) 100%)'),
+                backdropFilter: 'blur(24px) saturate(180%)',
+                WebkitBackdropFilter: 'blur(24px) saturate(180%)',
+                border: composerMode === 'announcement'
+                  ? '1.5px solid rgba(59, 130, 246, 0.5)'
+                  : (theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.18)' : '1px solid rgba(255, 255, 255, 0.85)'),
+                boxShadow: composerMode === 'announcement'
+                  ? '0 24px 50px rgba(37, 99, 235, 0.28), 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.42), inset 0 -1px 1px rgba(255, 255, 255, 0.06)'
+                  : '0 20px 40px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.35), inset 0 -1px 1px rgba(255, 255, 255, 0.05)',
+                overflowY: 'auto',
+                transition: 'border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease'
+              }}
+            >
+              {/* Mobile Top Grabber Handle */}
+              {isMobile && (
+                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '-4px', marginBottom: '-2px' }}>
+                  <div style={{
+                    width: '40px',
+                    height: '4px',
+                    borderRadius: '999px',
+                    background: theme === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.12)'
+                  }} />
                 </div>
               )}
-              {isSubmitting && !isCompressingVideo && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Loader2 size={14} className="animate-spin" style={{ color: 'var(--primary)' }} />
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>送信中...</span>
+
+              {/* Top Bar: Animated Mode Switcher Tabs (Admin) + Close Button */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px'
+              }}>
+                {currentUser.role === 'admin' ? (
+                  <AnimatedTabs
+                    tabs={[
+                      {
+                        id: 'post',
+                        label: '通常ポスト',
+                        icon: <MessageSquare size={15} />,
+                        tone: 'primary',
+                      },
+                      {
+                        id: 'announcement',
+                        label: '告知を作成',
+                        icon: (
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="m3 11 18-5v12L3 14v-3z" />
+                            <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
+                          </svg>
+                        ),
+                        tone: 'announcement',
+                      },
+                    ]}
+                    activeId={composerMode}
+                    onChange={(id) => {
+                      const nextMode = id as 'post' | 'announcement';
+                      triggerHaptic(nextMode === 'announcement' ? 'medium' : 'light');
+                      setComposerMode(nextMode);
+                      setIsAnnouncement(nextMode === 'announcement');
+                    }}
+                    variant="pill"
+                    size={isMobile ? 'sm' : 'md'}
+                    fullWidth
+                    style={{ flex: 1 }}
+                  />
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-main)' }}>
+                    <MessageSquare size={17} style={{ color: 'var(--primary)' }} />
+                    <span>通常ポスト</span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowComposerModal(false)}
+                  disabled={isSubmitting}
+                  className="composer-interactive-btn"
+                  style={{
+                    background: theme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
+                    border: 'none',
+                    color: 'var(--text-muted)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    flexShrink: 0
+                  }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              {/* Main Content Input Card (Expanded Height) */}
+              <div
+                className="composer-input-card"
+                style={{
+                  display: 'flex',
+                  gap: isMobile ? '12px' : '14px',
+                  alignItems: 'flex-start',
+                  padding: isMobile ? '14px' : '18px',
+                  borderRadius: '22px',
+                  background: theme === 'dark' ? 'rgba(255, 255, 255, 0.03)' : 'rgba(15, 23, 42, 0.025)',
+                  border: '1px solid var(--glass-border)',
+                  transition: 'border-color 0.2s ease, box-shadow 0.2s ease'
+                }}
+              >
+                <img 
+                  src={currentUser.avatar} 
+                  alt="Avatar" 
+                  onError={(e) => handleAvatarError(e, currentUser.username)} 
+                  style={{
+                    width: isMobile ? '42px' : '46px',
+                    height: isMobile ? '42px' : '46px',
+                    borderRadius: '50%',
+                    background: '#fff',
+                    objectFit: 'cover',
+                    flexShrink: 0,
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.12)'
+                  }} 
+                />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
+                  <textarea
+                    className="composer-textarea"
+                    value={newPostContent}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewPostContent(val);
+                      localStorage.setItem('gvvr_timeline_post_draft', val);
+                    }}
+                    onPaste={handlePaste}
+                    onKeyDown={handleKeyDown}
+                    placeholder={
+                      composerMode === 'announcement'
+                        ? '市民への重要なお知らせ・イベント告知を入力...（画像のコピペもOK）'
+                        : 'いまどうしてる？（画像のコピペもOK）'
+                    }
+                    maxLength={280}
+                    style={{
+                      width: '100%',
+                      minHeight: isMobile ? '134px' : '156px',
+                      padding: '2px 6px',
+                      borderRadius: '6px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-main)',
+                      fontSize: isMobile ? '1rem' : '1.05rem',
+                      resize: 'none',
+                      outline: 'none',
+                      lineHeight: 1.55,
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                  
+                  {/* Selected Images Preview Container */}
+                  {newPostImages.length > 0 && (
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: `repeat(${newPostImages.length === 1 ? 1 : 2}, 1fr)`,
+                      gap: '10px',
+                      marginTop: '6px',
+                      animation: 'composerDrawerIn 0.25s cubic-bezier(0.22, 1, 0.36, 1)'
+                    }}>
+                      {newPostImages.map((img, i) => (
+                        <div key={i} style={{
+                          position: 'relative',
+                          borderRadius: '18px',
+                          overflow: 'hidden',
+                          height: newPostImages.length === 1 ? (isMobile ? '190px' : '230px') : '120px',
+                          border: '1px solid var(--glass-border)'
+                        }}>
+                          <img src={img.low} alt={`Select ${i}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveImage(i)}
+                            className="composer-interactive-btn"
+                            style={{
+                              position: 'absolute',
+                              top: '8px',
+                              right: '8px',
+                              background: 'rgba(0,0,0,0.68)',
+                              backdropFilter: 'blur(6px)',
+                              border: 'none',
+                              borderRadius: '50%',
+                              width: '28px',
+                              height: '28px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: '#fff',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <X size={15} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Selected Video Preview Container */}
+                  {selectedVideoFile && videoPreviewUrl && (
+                    <div style={{
+                      position: 'relative',
+                      borderRadius: '18px',
+                      overflow: 'hidden',
+                      height: isMobile ? '200px' : '240px',
+                      border: '1px solid var(--glass-border)',
+                      marginTop: '6px',
+                      background: '#000',
+                      animation: 'composerDrawerIn 0.25s cubic-bezier(0.22, 1, 0.36, 1)'
+                    }}>
+                      <video 
+                        src={videoPreviewUrl} 
+                        controls
+                        playsInline 
+                        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} 
+                      />
+                      <div style={{
+                        position: 'absolute',
+                        bottom: '12px',
+                        left: '12px',
+                        background: 'rgba(0,0,0,0.68)',
+                        padding: '4px 10px',
+                        borderRadius: '999px',
+                        color: '#fff',
+                        fontSize: '0.75rem',
+                        fontWeight: 600
+                      }}>
+                        動画: {(selectedVideoFile.size / (1024 * 1024)).toFixed(1)}MB
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRemoveVideo}
+                        className="composer-interactive-btn"
+                        style={{
+                          position: 'absolute',
+                          top: '8px',
+                          right: '8px',
+                          background: 'rgba(0,0,0,0.68)',
+                          border: 'none',
+                          borderRadius: '50%',
+                          width: '28px',
+                          height: '28px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: '#fff',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <X size={15} />
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )}
-              {charCount > 0 && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <svg width={24} height={24} style={{ transform: 'rotate(-90deg)' }}>
-                    <circle cx={12} cy={12} r={9} fill="transparent" stroke="rgba(148,163,184,0.22)" strokeWidth={2.5} />
-                    <circle
-                      cx={12}
-                      cy={12}
-                      r={9}
-                      fill="transparent"
-                      stroke={strokeColor}
-                      strokeWidth={2.5}
-                      strokeDasharray={2 * Math.PI * 9}
-                      strokeDashoffset={2 * Math.PI * 9 - (percentage / 100) * 2 * Math.PI * 9}
-                    />
-                  </svg>
-                  {charCount >= 240 && (
-                    <span className="portal-tabular" style={{ fontSize: '0.75rem', fontWeight: 700, color: strokeColor }}>
-                      {maxChars - charCount}
+              </div>
+
+              {/* Media & Poll Attachment Buttons (Placed directly below content input area) */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                {(() => {
+                  const isMediaDisabled = newPostImages.length >= 4 || selectedVideoFile !== null || showPollComposer;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isMediaDisabled}
+                      className="composer-interactive-btn composer-attach-btn"
+                      style={{
+                        background: isMediaDisabled
+                          ? (theme === 'dark' ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.18)')
+                          : 'rgba(37, 99, 235, 0.10)',
+                        border: isMediaDisabled
+                          ? (theme === 'dark' ? '1px solid rgba(148, 163, 184, 0.30)' : '1px solid rgba(148, 163, 184, 0.35)')
+                          : '1px solid rgba(37, 99, 235, 0.24)',
+                        borderRadius: '999px',
+                        padding: isMobile ? '0 14px' : '0 16px',
+                        height: isMobile ? '38px' : '40px',
+                        color: isMediaDisabled
+                          ? (theme === 'dark' ? '#cbd5e1' : '#475569')
+                          : 'var(--primary)',
+                        cursor: isMediaDisabled ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        fontSize: '0.84rem',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                      }}
+                    >
+                      <ImageIcon size={17} style={{ flexShrink: 0, color: 'currentColor', stroke: 'currentColor' }} />
+                      {isMobile ? (
+                        <>
+                          {newPostImages.length > 0 && <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>メディア ({newPostImages.length})</span>}
+                          {selectedVideoFile !== null && <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>動画 (1)</span>}
+                          {newPostImages.length === 0 && selectedVideoFile === null && <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>メディア</span>}
+                        </>
+                      ) : (
+                        <span>
+                          {selectedVideoFile ? '動画添付済み' : `メディア (${newPostImages.length}/4)`}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })()}
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  onChange={handleFileSelect}
+                  multiple 
+                  accept="image/*,video/*" 
+                  style={{ display: 'none' }} 
+                />
+
+                {(() => {
+                  const isPollDisabled = newPostImages.length > 0 || selectedVideoFile !== null;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('light');
+                        setShowPollComposer(!showPollComposer);
+                      }}
+                      disabled={isPollDisabled}
+                      className="composer-interactive-btn composer-attach-btn"
+                      style={{
+                        background: isPollDisabled
+                          ? (theme === 'dark' ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.18)')
+                          : (showPollComposer ? 'rgba(37, 99, 235, 0.18)' : 'rgba(37, 99, 235, 0.10)'),
+                        border: isPollDisabled
+                          ? (theme === 'dark' ? '1px solid rgba(148, 163, 184, 0.30)' : '1px solid rgba(148, 163, 184, 0.35)')
+                          : (showPollComposer ? '1px solid var(--primary)' : '1px solid rgba(37, 99, 235, 0.24)'),
+                        borderRadius: '999px',
+                        padding: isMobile ? '0 14px' : '0 16px',
+                        height: isMobile ? '38px' : '40px',
+                        color: isPollDisabled
+                          ? (theme === 'dark' ? '#cbd5e1' : '#475569')
+                          : 'var(--primary)',
+                        cursor: isPollDisabled ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                        fontSize: '0.84rem',
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap',
+                        flexShrink: 0
+                      }}
+                    >
+                      <BarChart2 size={17} style={{ transform: 'rotate(90deg)', flexShrink: 0, color: 'currentColor', stroke: 'currentColor' }} />
+                      <span>アンケート</span>
+                    </button>
+                  );
+                })()}
+              </div>
+
+              {showPollComposer && (
+                <div 
+                  className="glass" 
+                  style={{ 
+                    padding: '14px 16px', 
+                    borderRadius: '20px', 
+                    background: theme === 'dark' ? 'rgba(255,255,255,0.025)' : 'rgba(15,23,42,0.025)', 
+                    border: '1px solid var(--glass-border)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                    animation: 'composerDrawerIn 0.26s cubic-bezier(0.22, 1, 0.36, 1)'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <BarChart2 size={16} style={{ color: 'var(--primary)', transform: 'rotate(90deg)' }} />
+                      <span>アンケート設定</span>
                     </span>
+                    <button 
+                      type="button" 
+                      onClick={() => {
+                        triggerHaptic('light');
+                        setShowPollComposer(false);
+                      }}
+                      className="composer-interactive-btn"
+                      style={{
+                        background: 'rgba(239, 68, 68, 0.1)',
+                        border: 'none',
+                        color: '#ef4444',
+                        cursor: 'pointer',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        padding: '4px 10px',
+                        borderRadius: '999px'
+                      }}
+                    >
+                      削除
+                    </button>
+                  </div>
+
+                  {pollOptions.map((opt, idx) => (
+                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input 
+                        type="text" 
+                        placeholder={`選択肢 ${idx + 1}`}
+                        value={opt}
+                        onChange={(e) => {
+                          const newOpts = [...pollOptions];
+                          newOpts[idx] = e.target.value;
+                          setPollOptions(newOpts);
+                        }}
+                        maxLength={25}
+                        style={{
+                          flex: 1,
+                          background: 'var(--input-bg)',
+                          border: '1px solid var(--glass-border)',
+                          borderRadius: '14px',
+                          padding: '9px 14px',
+                          color: 'var(--input-text)',
+                          fontSize: '16px',
+                          outline: 'none'
+                        }}
+                      />
+                      {pollOptions.length > 2 && (
+                        <button 
+                          type="button" 
+                          onClick={() => {
+                            triggerHaptic('light');
+                            setPollOptions(pollOptions.filter((_, i) => i !== idx));
+                          }}
+                          className="composer-interactive-btn"
+                          style={{ background: 'none', border: 'none', color: '#ff5252', cursor: 'pointer', padding: '4px' }}
+                        >
+                          <X size={16} />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+
+                  {pollOptions.length < 4 && (
+                    <button 
+                      type="button" 
+                      onClick={() => {
+                        triggerHaptic('light');
+                        setPollOptions([...pollOptions, '']);
+                      }}
+                      className="composer-interactive-btn"
+                      style={{ 
+                        alignSelf: 'flex-start',
+                        background: 'rgba(37, 99, 235, 0.08)', 
+                        border: '1px solid rgba(37, 99, 235, 0.2)', 
+                        borderRadius: '999px',
+                        color: 'var(--primary)', 
+                        cursor: 'pointer', 
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        padding: '5px 12px'
+                      }}
+                    >
+                      + 選択肢を追加
+                    </button>
+                  )}
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginTop: '2px', borderTop: '1px solid var(--glass-border)', paddingTop: '10px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)' }}>投票期間:</span>
+                      <select 
+                        value={pollDuration} 
+                        onChange={(e) => setPollDuration(Number(e.target.value))}
+                        style={{
+                          background: 'var(--input-bg)',
+                          border: '1px solid var(--glass-border)',
+                          borderRadius: '12px',
+                          padding: '6px 12px',
+                          color: 'var(--input-text)',
+                          fontSize: '0.9rem',
+                          fontWeight: 600,
+                          outline: 'none',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <option value={60}>1時間</option>
+                        <option value={360}>6時間</option>
+                        <option value={1440}>1日</option>
+                        <option value={4320}>3日</option>
+                        <option value={10080}>7日</option>
+                      </select>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)' }}>複数投票を許可</span>
+                      <label style={{ position: 'relative', display: 'inline-block', width: '40px', height: '22px', cursor: 'pointer' }}>
+                        <input 
+                          type="checkbox" 
+                          checked={pollAllowMultiple} 
+                          onChange={(e) => { triggerHaptic('light'); setPollAllowMultiple(e.target.checked); }}
+                          style={{ opacity: 0, width: 0, height: 0 }}
+                        />
+                        <span style={{
+                          position: 'absolute',
+                          cursor: 'pointer',
+                          inset: 0,
+                          backgroundColor: pollAllowMultiple ? 'var(--primary)' : 'rgba(148, 163, 184, 0.25)',
+                          borderRadius: '34px',
+                          transition: '0.22s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          padding: '2px'
+                        }}>
+                          <span style={{
+                            height: '18px',
+                            width: '18px',
+                            borderRadius: '50%',
+                            backgroundColor: '#ffffff',
+                            transition: '0.22s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                            transform: pollAllowMultiple ? 'translateX(18px)' : 'translateX(0px)',
+                            boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                          }} />
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Dedicated Announcement Expiration Date/Time Section (Compact 1-Row Dropdown UI) */}
+              {composerMode === 'announcement' && currentUser.role === 'admin' && (
+                <div
+                  style={{
+                    padding: isMobile ? '10px 14px' : '12px 16px',
+                    borderRadius: '18px',
+                    background: theme === 'dark'
+                      ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.10) 0%, rgba(15, 23, 42, 0.55) 100%)'
+                      : 'linear-gradient(135deg, rgba(37, 99, 235, 0.06) 0%, rgba(241, 245, 249, 0.8) 100%)',
+                    border: '1px solid rgba(37, 99, 235, 0.26)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                    animation: 'composerDrawerIn 0.28s cubic-bezier(0.22, 1, 0.36, 1)'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                      <Clock size={16} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                      <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                        掲載終了日時:
+                      </span>
+                    </div>
+
+                    <select
+                      value={announcementPresetKey}
+                      onChange={(e) => applyAnnouncementExpiryPreset(e.target.value)}
+                      style={{
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--glass-border)',
+                        borderRadius: '12px',
+                        padding: '6px 12px',
+                        color: 'var(--input-text)',
+                        fontSize: '0.9rem',
+                        fontWeight: 600,
+                        outline: 'none',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <option value="indefinite">無期限</option>
+                      <option value="1h">1時間後</option>
+                      <option value="today">今日中</option>
+                      <option value="tomorrow">明日まで</option>
+                      <option value="7d">1週間後</option>
+                      <option value="custom">日時を指定...</option>
+                    </select>
+                  </div>
+
+                  {/* DateTime Picker Input: Only rendered when "日時を指定..." ('custom') is selected */}
+                  {announcementPresetKey === 'custom' && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        animation: 'composerDrawerIn 0.22s cubic-bezier(0.22, 1, 0.36, 1)'
+                      }}
+                    >
+                      <div style={{ position: 'relative', flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
+                        <Calendar size={15} style={{ position: 'absolute', left: '12px', color: 'var(--primary)', pointerEvents: 'none' }} />
+                        <input
+                          type="datetime-local"
+                          value={announcementExpiresAt}
+                          min={toLocalDateTimeInputValue(new Date())}
+                          onChange={(e) => {
+                            setAnnouncementPresetKey('custom');
+                            setAnnouncementExpiresAt(e.target.value);
+                          }}
+                          style={{
+                            width: '100%',
+                            padding: '8px 12px 8px 34px',
+                            borderRadius: '12px',
+                            background: 'var(--input-bg)',
+                            border: '1px solid var(--glass-border)',
+                            color: 'var(--input-text)',
+                            fontSize: '0.88rem',
+                            fontWeight: 600,
+                            outline: 'none'
+                          }}
+                        />
+                      </div>
+                    </div>
                   )}
                 </div>
               )}
-            </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <PortalGlassButton
-                variant="quiet"
-                size="md"
-                disabled={isSubmitting}
-                onClick={() => setShowComposerModal(false)}
-              >
-                閉じる
-              </PortalGlassButton>
-              <PortalGlassButton
-                type="submit"
-                form="timeline-composer-form"
-                variant="primary"
-                size="md"
-                disabled={isSubmitDisabled}
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 size={15} className="animate-spin" />
-                    <span>送信中...</span>
-                  </>
-                ) : composerMode === 'announcement' ? (
-                  <span>📢 告知を公開</span>
-                ) : (
-                  <>
-                    <Send size={15} />
-                    <span>ポストする</span>
-                  </>
+              {/* Footer Submit Row (Sticky on Mobile so it never hides) */}
+              <div style={{ 
+                display: 'flex', 
+                justifyContent: 'flex-end', 
+                alignItems: 'center', 
+                gap: isMobile ? '10px' : '14px',
+                paddingTop: '6px',
+                position: 'sticky',
+                bottom: 0,
+                zIndex: 5,
+                flexShrink: 0
+              }}>
+                {isCompressingVideo && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Loader2 size={14} className="animate-spin" style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                    <span style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 600, whiteSpace: 'nowrap' }}>圧縮中...</span>
+                  </div>
                 )}
-              </PortalGlassButton>
-            </div>
-          </div>
-        }
-      >
-        <form
-          id="timeline-composer-form"
-          onSubmit={handleCreatePost}
-          style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '12px' : '16px' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-            {currentUser.role === 'admin' ? (
-              <AnimatedTabs
-                tabs={[
-                  {
-                    id: 'post',
-                    label: '通常ポスト',
-                    icon: <MessageSquare size={15} />,
-                    tone: 'primary',
-                  },
-                  {
-                    id: 'announcement',
-                    label: '告知を作成',
-                    icon: (
+
+                {isSubmitting && !isCompressingVideo && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <Loader2 size={14} className="animate-spin" style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>送信中...</span>
+                  </div>
+                )}
+
+                {/* Character Progress Ring */}
+                {charCount > 0 && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                    <svg width={26} height={26} style={{ transform: 'rotate(-90deg)', flexShrink: 0 }}>
+                      <circle
+                        cx={13}
+                        cy={13}
+                        r={10}
+                        fill="transparent"
+                        stroke="rgba(148,163,184,0.18)"
+                        strokeWidth={2.5}
+                      />
+                      <circle
+                        cx={13}
+                        cy={13}
+                        r={10}
+                        fill="transparent"
+                        stroke={strokeColor}
+                        strokeWidth={2.5}
+                        strokeDasharray={2 * Math.PI * 10}
+                        strokeDashoffset={2 * Math.PI * 10 - (percentage / 100) * 2 * Math.PI * 10}
+                        style={{ transition: 'stroke-dashoffset 0.15s ease, stroke 0.15s ease' }}
+                      />
+                    </svg>
+                    {charCount >= 240 && (
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: strokeColor }}>
+                        {maxChars - charCount}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSubmitDisabled}
+                  className="btn btn-primary composer-interactive-btn"
+                  style={{
+                    padding: isMobile ? '0 20px' : '0 24px',
+                    height: isMobile ? '42px' : '44px',
+                    borderRadius: '999px',
+                    fontSize: '0.9rem',
+                    fontWeight: 800,
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    cursor: isSubmitDisabled ? 'not-allowed' : 'pointer',
+                    opacity: isSubmitDisabled ? 0.55 : 1,
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                    boxShadow: isSubmitDisabled ? 'none' : '0 6px 20px rgba(37, 99, 235, 0.35)'
+                  }}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" style={{ flexShrink: 0, color: 'currentColor', stroke: 'currentColor' }} />
+                      <span style={{ color: 'currentColor' }}>送信中...</span>
+                    </>
+                  ) : composerMode === 'announcement' ? (
+                    <>
                       <svg
-                        width="16"
-                        height="16"
+                        width="17"
+                        height="17"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="2.3"
+                        strokeWidth="2.4"
                         strokeLinecap="round"
                         strokeLinejoin="round"
+                        style={{ flexShrink: 0 }}
                       >
                         <path d="m3 11 18-5v12L3 14v-3z" />
                         <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
                       </svg>
-                    ),
-                    tone: 'announcement',
-                  },
-                ]}
-                activeId={composerMode}
-                onChange={(id) => {
-                  const nextMode = id as 'post' | 'announcement';
-                  triggerHaptic(nextMode === 'announcement' ? 'medium' : 'light');
-                  setComposerMode(nextMode);
-                  setIsAnnouncement(nextMode === 'announcement');
-                }}
-                variant="pill"
-                size={isMobile ? 'sm' : 'md'}
-                fullWidth
-                style={{ flex: 1 }}
-              />
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 800, fontSize: '1rem', color: 'var(--text-main)' }}>
-                <MessageSquare size={17} style={{ color: 'var(--primary)' }} />
-                <span>新規ポスト</span>
-              </div>
-            )}
-          </div>
-
-          <div
-            className="composer-input-card"
-            style={{
-              display: 'flex',
-              gap: '12px',
-              alignItems: 'flex-start',
-              padding: isMobile ? '12px' : '16px',
-              borderRadius: '18px',
-              background: theme === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.035)',
-              border: '1px solid var(--glass-border)',
-            }}
-          >
-            <img
-              src={currentUser.avatar}
-              alt="Avatar"
-              onError={(e) => handleAvatarError(e, currentUser.username)}
-              style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#fff', objectFit: 'cover', flexShrink: 0 }}
-            />
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-              <textarea
-                className="composer-textarea"
-                value={newPostContent}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setNewPostContent(val);
-                  localStorage.setItem('gvvr_timeline_post_draft', val);
-                }}
-                onPaste={handlePaste}
-                onKeyDown={handleKeyDown}
-                placeholder={
-                  composerMode === 'announcement'
-                    ? '市民への重要なお知らせ・イベント告知を入力...（画像のコピペもOK）'
-                    : 'いまどうしてる？（画像のコピペもOK）'
-                }
-                maxLength={280}
-                style={{
-                  width: '100%',
-                  minHeight: isMobile ? '120px' : '144px',
-                  padding: '2px 4px',
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-main)',
-                  fontSize: '1rem',
-                  resize: 'none',
-                  outline: 'none',
-                  lineHeight: 1.55,
-                }}
-              />
-
-              {newPostImages.length > 0 && (
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: `repeat(${newPostImages.length === 1 ? 1 : 2}, 1fr)`,
-                  gap: '10px',
-                  marginTop: '4px'
-                }}>
-                  {newPostImages.map((img, i) => (
-                    <div key={i} style={{
-                      position: 'relative',
-                      borderRadius: '14px',
-                      overflow: 'hidden',
-                      height: newPostImages.length === 1 ? '180px' : '115px',
-                      border: '1px solid var(--glass-border)'
-                    }}>
-                      <img src={img.low} alt={`Select ${i}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveImage(i)}
-                        style={{ position: 'absolute', top: '8px', right: '8px', background: 'rgba(0,0,0,0.68)', border: 'none', borderRadius: '50%', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', cursor: 'pointer' }}
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {selectedVideoFile && videoPreviewUrl && (
-                <div style={{
-                  position: 'relative',
-                  borderRadius: '14px',
-                  overflow: 'hidden',
-                  height: '190px',
-                  border: '1px solid var(--glass-border)',
-                  background: '#000'
-                }}>
-                  <video src={videoPreviewUrl} controls playsInline style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
-                  <div style={{ position: 'absolute', bottom: '10px', left: '10px', background: 'rgba(0,0,0,0.68)', padding: '3px 9px', borderRadius: '999px', color: '#fff', fontSize: '0.72rem', fontWeight: 600 }}>
-                    動画: {(selectedVideoFile.size / (1024 * 1024)).toFixed(1)}MB
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleRemoveVideo}
-                    style={{ position: 'absolute', top: '8px', right: '8px', background: 'rgba(0,0,0,0.68)', border: 'none', borderRadius: '50%', width: '26px', height: '26px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', cursor: 'pointer' }}
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            {(() => {
-              const isMediaDisabled = newPostImages.length >= 4 || selectedVideoFile !== null || showPollComposer;
-              return (
-                <PortalGlassButton
-                  size="sm"
-                  variant="glass"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isMediaDisabled}
-                >
-                  <ImageIcon size={15} />
-                  <span>{selectedVideoFile ? '動画添付済み' : `メディア (${newPostImages.length}/4)`}</span>
-                </PortalGlassButton>
-              );
-            })()}
-            <input type="file" ref={fileInputRef} onChange={handleFileSelect} multiple accept="image/*,video/*" style={{ display: 'none' }} />
-
-            {(() => {
-              const isPollDisabled = newPostImages.length > 0 || selectedVideoFile !== null;
-              return (
-                <PortalGlassButton
-                  size="sm"
-                  variant={showPollComposer ? 'primary' : 'glass'}
-                  onClick={() => {
-                    triggerHaptic('light');
-                    setShowPollComposer(!showPollComposer);
-                  }}
-                  disabled={isPollDisabled}
-                >
-                  <BarChart2 size={15} style={{ transform: 'rotate(90deg)' }} />
-                  <span>アンケート</span>
-                </PortalGlassButton>
-              );
-            })()}
-          </div>
-
-          {showPollComposer && (
-            <div style={{ padding: '14px', borderRadius: '18px', background: 'rgba(128,128,128,0.06)', border: '1px solid var(--glass-border)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <BarChart2 size={15} style={{ color: 'var(--primary)', transform: 'rotate(90deg)' }} />
-                  <span>アンケート設定</span>
-                </span>
-                <PortalGlassButton
-                  size="sm"
-                  variant="danger"
-                  onClick={() => { triggerHaptic('light'); setShowPollComposer(false); }}
-                >
-                  削除
-                </PortalGlassButton>
-              </div>
-
-              {pollOptions.map((opt, idx) => (
-                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <PortalGlassInput
-                    type="text"
-                    size="sm"
-                    placeholder={`選択肢 ${idx + 1}`}
-                    value={opt}
-                    onChange={(e) => {
-                      const newOpts = [...pollOptions];
-                      newOpts[idx] = e.target.value;
-                      setPollOptions(newOpts);
-                    }}
-                    onValueChange={(val) => {
-                      const newOpts = [...pollOptions];
-                      newOpts[idx] = val;
-                      setPollOptions(newOpts);
-                    }}
-                    maxLength={25}
-                    className="flex-1 w-full"
-                  />
-                  {pollOptions.length > 2 && (
-                    <button
-                      type="button"
-                      onClick={() => { triggerHaptic('light'); setPollOptions(pollOptions.filter((_, i) => i !== idx)); }}
-                      style={{ background: 'none', border: 'none', color: '#ff5252', cursor: 'pointer', padding: '4px' }}
-                    >
-                      <X size={16} />
-                    </button>
+                      <span style={{ color: 'currentColor' }}>告知を公開</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send size={16} style={{ flexShrink: 0, color: 'currentColor', stroke: 'currentColor' }} />
+                      <span style={{ color: 'currentColor' }}>ポストする</span>
+                    </>
                   )}
-                </div>
-              ))}
-
-              {pollOptions.length < 4 && (
-                <PortalGlassButton
-                  size="sm"
-                  variant="quiet"
-                  onClick={() => { triggerHaptic('light'); setPollOptions([...pollOptions, '']); }}
-                  className="self-start"
-                >
-                  + 選択肢を追加
-                </PortalGlassButton>
-              )}
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', borderTop: '1px solid var(--glass-border)', paddingTop: '10px', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>投票期間:</span>
-                  <PortalGlassSelect
-                    ariaLabel="投票期間"
-                    value={String(pollDuration)}
-                    onValueChange={(v) => { if (v) setPollDuration(Number(v)); }}
-                    className="!w-auto min-w-[110px] [&_button]:!h-9"
-                    options={[
-                      { value: '60', label: '1時間' },
-                      { value: '360', label: '6時間' },
-                      { value: '1440', label: '1日' },
-                      { value: '4320', label: '3日' },
-                      { value: '10080', label: '7日' },
-                    ]}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>複数投票</span>
-                  <PortalGlassSwitch
-                    size="sm"
-                    checked={pollAllowMultiple}
-                    onChange={(next) => { triggerHaptic('light'); setPollAllowMultiple(next); }}
-                  />
-                </div>
+                </button>
               </div>
-            </div>
-          )}
-
-          {composerMode === 'announcement' && currentUser.role === 'admin' && (
-            <div style={{ padding: '12px 14px', borderRadius: '16px', background: 'rgba(37, 99, 235, 0.08)', border: '1px solid rgba(37, 99, 235, 0.25)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Clock size={15} style={{ color: 'var(--primary)' }} />
-                  <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>掲載終了日時:</span>
-                </div>
-                <PortalGlassSelect
-                  ariaLabel="掲載終了日時"
-                  value={announcementPresetKey}
-                  onValueChange={(v) => { if (v) applyAnnouncementExpiryPreset(v); }}
-                  className="!w-auto min-w-[140px] [&_button]:!h-9"
-                  options={[
-                    { value: 'indefinite', label: '無期限' },
-                    { value: '1h', label: '1時間後' },
-                    { value: 'today', label: '今日中' },
-                    { value: 'tomorrow', label: '明日まで' },
-                    { value: '7d', label: '1週間後' },
-                    { value: 'custom', label: '日時を指定...' },
-                  ]}
-                />
-              </div>
-
-              {announcementPresetKey === 'custom' && (
-                <div style={{ position: 'relative', flex: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}>
-                  <Calendar size={15} style={{ position: 'absolute', left: '12px', color: 'var(--primary)', pointerEvents: 'none' }} />
-                  <input
-                    type="datetime-local"
-                    value={announcementExpiresAt}
-                    min={toLocalDateTimeInputValue(new Date())}
-                    onChange={(e) => {
-                      setAnnouncementPresetKey('custom');
-                      setAnnouncementExpiresAt(e.target.value);
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px 8px 34px',
-                      borderRadius: '12px',
-                      background: 'var(--input-bg)',
-                      border: '1px solid var(--glass-border)',
-                      color: 'var(--input-text)',
-                      fontSize: '0.88rem',
-                      fontWeight: 600,
-                      outline: 'none'
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-        </form>
-      </PortalGlassModal>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
 
       {/* Composer Animations Style Block */}
       <style>{`
@@ -4253,7 +4684,7 @@ export const TimelineView = ({ currentUser, isMobile, theme, targetPostId, onCle
                 <div 
                   key={post.id} 
                   id={`post-${post.id}`}
-                  className="glass card portal-optical-card is-interactive" 
+                  className="glass card" 
                   style={{ 
                     padding: '20px', 
                     display: 'flex', 
