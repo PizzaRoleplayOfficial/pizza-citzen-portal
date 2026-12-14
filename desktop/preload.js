@@ -1,7 +1,7 @@
 // desktop/preload.js
 const { contextBridge, ipcRenderer } = require('electron');
 
-let appVersion = '3.0.1';
+let appVersion = '3.1.0';
 try {
   const syncVer = ipcRenderer.sendSync('desktop:get-app-version-sync');
   if (typeof syncVer === 'string' && syncVer.length > 0) {

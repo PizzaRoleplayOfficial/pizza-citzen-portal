@@ -1,5 +1,7 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Car, Flame, Home, MessageCircle, Plus } from 'lucide-react';
+import { GlassLayer, type GlassOptics } from './liquid-glass/glass-layer';
+import { GlassLens } from './liquid-glass/glass-lens';
 
 /**
  * Hidden SVG optical filter definitions supporting Liquid Glass highlights and edge refraction.
@@ -354,7 +356,9 @@ export interface FloatingDockProps {
 }
 
 /**
- * Floating Liquid Glass bottom dock for mobile web viewports with gliding active capsule.
+ * Floating Liquid Glass bottom dock for mobile web viewports:
+ * WebGL2 optical refraction & rim specular highlight via GlassLayer +
+ * spring-animated sliding GlassLens active tab indicator.
  */
 export const FloatingDock: React.FC<FloatingDockProps> = ({
   activeView,
@@ -363,55 +367,64 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   unreadDmCount,
   onHaptic,
 }) => {
-  const dockRef = useRef<HTMLElement | null>(null);
-  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [glassDisabled, setGlassDisabled] = useState<boolean>(() => {
+    if (typeof document === 'undefined' || !document.body) return false;
+    return (
+      document.body.classList.contains('lite-mode') ||
+      document.body.classList.contains('android-m3e')
+    );
+  });
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.body || typeof MutationObserver === 'undefined') {
+      return;
+    }
+    const sync = () => {
+      setGlassDisabled(
+        document.body.classList.contains('lite-mode') ||
+        document.body.classList.contains('android-m3e')
+      );
+    };
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    return () => obs.disconnect();
+  }, []);
+
+  const dockOptics = useMemo<GlassOptics>(() => ({
+    bendMode: 'radial',
+    refraction: 1.05,
+    bendDepth: 0.72,
+    bendCurve: 10,
+    dispersion: 0.35,
+    frostMix: 0.92,
+    frostEdge: 0.85,
+    saturation: 1.65,
+    light: 0.75,
+    cursorLight: false,
+    shadow: 0.85,
+    shadowSoftness: 1.1,
+    shadowOffset: 0.7,
+    borderColor: '#ffffff',
+    borderAlpha: 0.65,
+    borderWidth: 1,
+    outlineColor: '#000000',
+    outlineAlpha: 0.08,
+    outlineWidth: 0.5,
+    dark: {
+      tintColor: '#0c101c',
+      tint: 0.74,
+      borderColor: '#ffffff',
+      borderAlpha: 0.34,
+      outlineColor: '#000000',
+      outlineAlpha: 0.42,
+    },
+  }), []);
 
   const normalizedView =
     activeView === 'intro' ? 'home' : activeView;
   const dockKeys = ['home', 'garage', 'timeline', 'messages'] as const;
   const hasActiveDockTab = (dockKeys as readonly string[]).includes(normalizedView);
-
-  const [pill, setPill] = useState<{
-    left: number;
-    width: number;
-    ready: boolean;
-  }>({ left: 0, width: 0, ready: false });
-
-  const updatePill = () => {
-    if (!hasActiveDockTab) {
-      setPill((prev) => ({ ...prev, ready: false }));
-      return;
-    }
-    const activeBtn = itemRefs.current[normalizedView];
-    if (!activeBtn) return;
-    setPill({
-      left: activeBtn.offsetLeft,
-      width: activeBtn.offsetWidth,
-      ready: true,
-    });
-  };
-
-  useLayoutEffect(() => {
-    updatePill();
-  }, [normalizedView, hasActiveDockTab]);
-
-  useEffect(() => {
-    const dock = dockRef.current;
-    if (!dock) return;
-    const handleResize = () => updatePill();
-    window.addEventListener('resize', handleResize);
-
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => updatePill());
-      observer.observe(dock);
-    }
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-      observer?.disconnect();
-    };
-  }, [normalizedView]);
 
   const handleSelect = (target: 'home' | 'garage' | 'timeline' | 'messages') => {
     onHaptic?.();
@@ -428,63 +441,83 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
     return (
       <button
         key={key}
-        ref={(el) => {
-          itemRefs.current[key] = el;
-        }}
         type="button"
+        role="radio"
+        aria-checked={isActive}
         className={`ag-dock-item ${isActive ? 'active' : ''}`}
         onClick={() => handleSelect(key)}
-        aria-current={isActive ? 'page' : undefined}
       >
-        <span className="ag-dock-item-icon">
-          <IconComponent
-            size={21}
-            fill={isActive ? 'currentColor' : 'none'}
-            strokeWidth={isActive ? 2.35 : 1.85}
+        {isActive && (
+          <span
+            data-glass-highlight=""
+            className="ag-dock-lens-highlight"
+            aria-hidden="true"
           />
-          {badgeCount !== undefined && badgeCount > 0 && (
-            <span className="ag-dock-badge">
-              {badgeCount > 9 ? '9+' : badgeCount}
-            </span>
-          )}
+        )}
+        <span className="ag-dock-item-content">
+          <span className="ag-dock-item-icon">
+            <IconComponent
+              size={21}
+              fill={isActive ? 'currentColor' : 'none'}
+              strokeWidth={isActive ? 2.35 : 1.85}
+            />
+            {badgeCount !== undefined && badgeCount > 0 && (
+              <span className="ag-dock-badge">
+                {badgeCount > 9 ? '9+' : badgeCount}
+              </span>
+            )}
+          </span>
+          <span className="ag-dock-item-label">{label}</span>
         </span>
-        <span className="ag-dock-item-label">{label}</span>
       </button>
     );
   };
 
   return (
     <nav
-      ref={dockRef}
       className="ag-floating-dock liquid-glass-dock"
+      data-glass-host=""
       aria-label="モバイルナビゲーション"
     >
-      <span
-        className="ag-dock-active-pill"
-        aria-hidden="true"
-        style={{
-          transform: `translate3d(${pill.left}px, 0, 0) scale(${pill.ready ? 1 : 0.85})`,
-          width: `${pill.width}px`,
-          opacity: pill.ready && pill.width > 0 ? 1 : 0,
-        }}
+      <GlassLayer
+        material="clear"
+        blur={12}
+        tint={0.86}
+        swell={false}
+        pull={false}
+        disabled={glassDisabled}
+        optics={dockOptics}
       />
 
-      {renderDockItem('home', 'ホーム', Home)}
-      {renderDockItem('garage', 'ガレージ', Car)}
+      <div
+        role="radiogroup"
+        aria-orientation="horizontal"
+        aria-label="モバイルナビゲーション"
+        className="ag-dock-track"
+      >
+        <GlassLens
+          value={hasActiveDockTab ? normalizedView : null}
+          orientation="horizontal"
+          disabled={glassDisabled}
+        />
 
-      <div className="ag-dock-plus-slot">
-        <button
-          type="button"
-          className="ag-dock-plus-btn"
-          onClick={onPlusClick}
-          aria-label="新規アクション"
-        >
-          <Plus size={24} strokeWidth={2.75} />
-        </button>
+        {renderDockItem('home', 'ホーム', Home)}
+        {renderDockItem('garage', 'ガレージ', Car)}
+
+        <div className="ag-dock-plus-slot">
+          <button
+            type="button"
+            className="ag-dock-plus-btn"
+            onClick={onPlusClick}
+            aria-label="新規アクション"
+          >
+            <Plus size={24} strokeWidth={2.75} />
+          </button>
+        </div>
+
+        {renderDockItem('timeline', 'タイムライン', Flame)}
+        {renderDockItem('messages', 'メッセージ', MessageCircle, unreadDmCount)}
       </div>
-
-      {renderDockItem('timeline', 'タイムライン', Flame)}
-      {renderDockItem('messages', 'メッセージ', MessageCircle, unreadDmCount)}
     </nav>
   );
 };
