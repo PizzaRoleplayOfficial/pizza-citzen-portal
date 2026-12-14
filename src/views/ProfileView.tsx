@@ -3,6 +3,15 @@ import { User as UserIcon, Palette, Smartphone, Vibrate, Bell, Info, Key, Trash2
 import { triggerHaptic, scheduleLocalNotification, isNative, getLiveProgress } from '../utils/native';
 import { CURRENT_VERSION, getLiveUpdate } from '../utils/updater';
 import { startRegistration } from '@simplewebauthn/browser';
+import {
+  PortalGlassActionButton,
+  PortalGlassBadge,
+  PortalGlassButton,
+  PortalGlassInput,
+  PortalGlassSelect,
+  PortalGlassSwitch,
+  PortalGlassTabs,
+} from '../components/PortalGlass';
 
 interface ProfileViewProps {
   currentUser: any;
@@ -287,10 +296,11 @@ export const ProfileView = ({
   };
 
   return (
-    <div className="animate-fade" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '32px' }}>
+    <div className="appllama-view-enter" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '28px' }}>
       <div>
-        <h2 style={{ fontSize: '2rem', marginBottom: '8px', fontWeight: 700, color: 'var(--text-main)' }}>設定</h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '0px' }}>アカウント設定を管理します。</p>
+        <span className="portal-kicker">PREFERENCES & ACCOUNT</span>
+        <h2 className="portal-h1" style={{ margin: '2px 0 6px' }}>設定</h2>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '0px', fontSize: '0.92rem' }}>アカウント設定、表示テーマ、通知、パスキーを管理します。</p>
       </div>
 
       <div style={{
@@ -300,30 +310,35 @@ export const ProfileView = ({
         alignItems: 'start',
         width: '100%'
       }}>
-        <form onSubmit={handleUpdateProfile} className="glass card settings-card">
+        <form onSubmit={handleUpdateProfile} className="glass card settings-card portal-optical-card">
         <div>
-          <label style={{ display: 'block', marginBottom: '12px', fontSize: '16px', color: 'var(--text-muted)' }}>Roblox ユーザー名</label>
-          <div style={{ position: 'relative' }}>
-            <UserIcon size={20} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input type="text" value={currentUser.roblox_username || ''} onChange={e => setCurrentUser({...currentUser, roblox_username: e.target.value})} style={{ width: '100%', padding: '16px 16px 16px 48px', borderRadius: '12px', background: 'var(--input-bg)', border: '1px solid var(--glass-border)', color: 'var(--input-text)', fontSize: '1rem' }} />
-          </div>
+          <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-muted)' }}>Roblox ユーザー名</label>
+          <PortalGlassInput
+            type="text"
+            start={<UserIcon size={17} />}
+            value={currentUser.roblox_username || ''}
+            onChange={e => setCurrentUser({ ...currentUser, roblox_username: e.target.value })}
+            onValueChange={val => setCurrentUser({ ...currentUser, roblox_username: val })}
+            placeholder="Robloxユーザー名を入力"
+            className="w-full"
+          />
         </div>
         <div>
-          <label style={{ display: 'block', marginBottom: '12px', fontSize: '16px', color: 'var(--text-muted)' }}>テーマ設定（見た目）</label>
-          <div className="theme-selector-container" style={{ flexWrap: 'wrap' }}>
-            <label className={`theme-selector-item ${themeMode === 'system' ? 'active' : ''}`}>
-              <input type="radio" value="system" checked={themeMode === 'system'} onChange={() => setTheme('system')} style={{ accentColor: 'var(--primary)' }} />
-              <Smartphone size={18} /> システム連動 ({theme === 'dark' ? 'ダーク' : 'ライト'})
-            </label>
-            <label className={`theme-selector-item ${themeMode === 'dark' ? 'active' : ''}`}>
-              <input type="radio" value="dark" checked={themeMode === 'dark'} onChange={() => setTheme('dark')} style={{ accentColor: 'var(--primary)' }} />
-              <Palette size={18} /> ダークモード
-            </label>
-            <label className={`theme-selector-item ${themeMode === 'light' ? 'active' : ''}`}>
-              <input type="radio" value="light" checked={themeMode === 'light'} onChange={() => setTheme('light')} style={{ accentColor: 'var(--primary)' }} />
-              <Palette size={18} /> ライトモード
-            </label>
-          </div>
+          <label style={{ display: 'block', marginBottom: '10px', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-muted)' }}>テーマ設定（見た目）</label>
+          <PortalGlassTabs
+            aria-label="テーマ設定"
+            value={themeMode}
+            onValueChange={(next) => {
+              triggerHaptic('light');
+              setTheme(next as 'system' | 'dark' | 'light');
+            }}
+            className="w-full [&_button]:flex-1"
+            options={[
+              { value: 'system', label: `システム (${theme === 'dark' ? '濃' : '明'})`, icon: <Smartphone size={15} /> },
+              { value: 'dark', label: 'ダーク', icon: <Palette size={15} /> },
+              { value: 'light', label: 'ライト', icon: <Palette size={15} /> },
+            ]}
+          />
           {isAndroidApp && setM3SeedColor && (
             <div style={{ marginTop: '16px', padding: '16px', borderRadius: '20px', background: 'var(--md-sys-color-surface-container-high, var(--input-bg))' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
@@ -374,351 +389,153 @@ export const ProfileView = ({
           )}
         </div>
         <div>
-          <label style={{ display: 'block', marginBottom: '12px', fontSize: '16px', color: 'var(--text-muted)' }}>タイムラインの送信キー（キーボード操作時）</label>
-          <div className="theme-selector-container">
-            <label className={`theme-selector-item ${enterKeyBehavior === 'enter' ? 'active' : ''}`}>
-              <input 
-                type="radio" 
-                value="enter" 
-                checked={enterKeyBehavior === 'enter'} 
-                onChange={() => { triggerHaptic('light'); setEnterKeyBehavior('enter'); }} 
-                style={{ accentColor: 'var(--primary)' }} 
-              />
-              Enterで送信
-            </label>
-            <label className={`theme-selector-item ${enterKeyBehavior === 'shiftEnter' ? 'active' : ''}`}>
-              <input 
-                type="radio" 
-                value="shiftEnter" 
-                checked={enterKeyBehavior === 'shiftEnter'} 
-                onChange={() => { triggerHaptic('light'); setEnterKeyBehavior('shiftEnter'); }} 
-                style={{ accentColor: 'var(--primary)' }} 
-              />
-              Shift+Enterで送信
-            </label>
-          </div>
+          <label style={{ display: 'block', marginBottom: '10px', fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-muted)' }}>タイムラインの送信キー（キーボード操作時）</label>
+          <PortalGlassTabs
+            aria-label="送信キー設定"
+            value={enterKeyBehavior}
+            onValueChange={(next) => {
+              triggerHaptic('light');
+              setEnterKeyBehavior(next as 'enter' | 'shiftEnter');
+            }}
+            className="w-full [&_button]:flex-1"
+            options={[
+              { value: 'enter', label: 'Enterで送信' },
+              { value: 'shiftEnter', label: 'Shift+Enterで送信' },
+            ]}
+          />
         </div>
-        <button type="submit" className="btn btn-primary" style={{ padding: '16px', borderRadius: '12px', fontSize: '1rem', justifyContent: 'center' }}>設定を保存</button>
+        <PortalGlassButton type="submit" variant="primary" size="lg" className="w-full">
+          設定を保存
+        </PortalGlassButton>
       </form>
 
       {/* Windows Desktop Discord-style App Settings Card */}
       {window.electronAPI?.isDesktop && (
-        <div className="glass card settings-card" style={{ borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '24px', background: 'var(--panel-bg)', border: '1px solid var(--glass-border)' }}>
+        <div className="glass card settings-card portal-optical-card" style={{ borderRadius: '22px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', background: 'rgba(59, 130, 246, 0.15)', borderRadius: '12px' }}>
-              <Monitor size={24} style={{ color: 'var(--primary)' }} />
+              <Monitor size={22} style={{ color: 'var(--primary)' }} />
             </div>
             <div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>Windows デスクトップ設定</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>Discordスタイルの常駐・システムトレイ・自動起動の動作を設定します。</p>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>Windows デスクトップ設定</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', margin: 0 }}>常駐・システムトレイ・自動起動の動作を設定します。</p>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {/* Setting 1: Autostart */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
               <div>
-                <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>Windows 起動時に自動起動</div>
-                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>PC起動時に自動で立ち上がり、タスクトレイにサイレント常駐します。</div>
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>Windows 起動時に自動起動</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>PC起動時に自動で立ち上がり、タスクトレイにサイレント常駐します。</div>
               </div>
-              <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-                <input 
-                  type="checkbox" 
-                  checked={desktopAutostart} 
-                  onChange={(e) => handleToggleDesktopSetting('openAtLogin', e.target.checked)} 
-                  style={{ opacity: 0, width: 0, height: 0 }}
-                />
-                <span className="slider" style={{
-                  position: 'absolute', cursor: 'pointer', top: 0, left: 0, right: 0, bottom: 0,
-                  backgroundColor: desktopAutostart ? 'var(--primary)' : '#444',
-                  transition: '.4s', borderRadius: '34px'
-                }}>
-                  <span style={{
-                    position: 'absolute', height: '20px', width: '20px',
-                    left: desktopAutostart ? '26px' : '4px',
-                    bottom: '4px',
-                    backgroundColor: desktopAutostart ? '#000' : '#fff',
-                    transition: '.4s', borderRadius: '50%'
-                  }} />
-                </span>
-              </label>
+              <PortalGlassSwitch
+                checked={desktopAutostart}
+                onChange={(next) => handleToggleDesktopSetting('openAtLogin', next)}
+              />
             </div>
 
-            {/* Setting 2: Close to Tray */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
               <div>
-                <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>閉じるボタン（×）でトレイへ最小化</div>
-                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>ウィンドウを閉じてもアプリを終了せず、タスクトレイで省電力待機します。</div>
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>閉じるボタン（×）でトレイへ最小化</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>ウィンドウを閉じてもアプリを終了せず、タスクトレイで省電力待機します。</div>
               </div>
-              <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-                <input 
-                  type="checkbox" 
-                  checked={desktopCloseToTray} 
-                  onChange={(e) => handleToggleDesktopSetting('closeToTray', e.target.checked)} 
-                  style={{ opacity: 0, width: 0, height: 0 }}
-                />
-                <span className="slider" style={{
-                  position: 'absolute', cursor: 'pointer', top: 0, left: 0, right: 0, bottom: 0,
-                  backgroundColor: desktopCloseToTray ? 'var(--primary)' : '#444',
-                  transition: '.4s', borderRadius: '34px'
-                }}>
-                  <span style={{
-                    position: 'absolute', height: '20px', width: '20px',
-                    left: desktopCloseToTray ? '26px' : '4px',
-                    bottom: '4px',
-                    backgroundColor: desktopCloseToTray ? '#000' : '#fff',
-                    transition: '.4s', borderRadius: '50%'
-                  }} />
-                </span>
-              </label>
+              <PortalGlassSwitch
+                checked={desktopCloseToTray}
+                onChange={(next) => handleToggleDesktopSetting('closeToTray', next)}
+              />
             </div>
           </div>
         </div>
       )}
 
-      {/* Notification Settings Section (v2.0.2) - Only visible in native app version */}
+      {/* Notification Settings Section */}
       {isNative && (
-        <div className="glass card settings-card" style={{ borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '24px', background: 'var(--panel-bg)', border: '1px solid var(--glass-border)' }}>
+        <div className="glass card settings-card portal-optical-card" style={{ borderRadius: '22px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '40px', height: '40px', background: 'rgba(0,193,102,0.15)', borderRadius: '12px' }}>
-              <Bell size={24} style={{ color: 'var(--primary)' }} />
+              <Bell size={22} style={{ color: 'var(--primary)' }} />
             </div>
             <div>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>通知設定</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>受け取るリアルタイムプッシュ通知の種類を設定できます。</p>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>通知設定</h3>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', margin: 0 }}>受け取るリアルタイムプッシュ通知の種類を設定できます。</p>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
               <div>
-                <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>申請結果の通知</div>
-                <div style={{ fontSize: '16px', color: 'var(--text-muted)', marginTop: '4px' }}>市民権や車両登録申請の審査結果をプッシュ通知で受け取ります。</div>
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>申請結果の通知</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>市民権や車両登録申請の審査結果をプッシュ通知で受け取ります。</div>
               </div>
-              <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-                <input 
-                  type="checkbox" 
-                  checked={pushSettings.resultsEnabled} 
-                  onChange={(e) => onTogglePushSetting('resultsEnabled', e.target.checked)} 
-                  style={{ opacity: 0, width: 0, height: 0 }} 
-                />
-                <span style={{
-                  position: 'absolute',
-                  cursor: 'pointer',
-                  inset: 0,
-                  backgroundColor: pushSettings.resultsEnabled ? 'var(--primary)' : '#444',
-                  transition: '0.3s',
-                  borderRadius: '34px'
-                }}>
-                  <span style={{
-                    position: 'absolute',
-                    content: '""',
-                    height: '20px',
-                    width: '20px',
-                    left: pushSettings.resultsEnabled ? '26px' : '4px',
-                    bottom: '4px',
-                    backgroundColor: pushSettings.resultsEnabled ? '#000' : '#fff',
-                    transition: '0.3s',
-                    borderRadius: '50%',
-                    boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-                  }} />
-                </span>
-              </label>
+              <PortalGlassSwitch
+                checked={pushSettings.resultsEnabled}
+                onChange={(next) => onTogglePushSetting('resultsEnabled', next)}
+              />
             </div>
 
             {currentUser?.role === 'admin' && (
               <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
                   <div>
-                    <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>新規申請の管理者向け通知</div>
-                    <div style={{ fontSize: '16px', color: 'var(--text-muted)', marginTop: '4px' }}>他の市民から新しい申請が提出された際にプッシュ通知を受け取ります。</div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>新規申請の管理者向け通知</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>他の市民から新しい申請が提出された際にプッシュ通知を受け取ります。</div>
                   </div>
-                  <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-                    <input 
-                      type="checkbox" 
-                      checked={pushSettings.adminEnabled} 
-                      onChange={(e) => onTogglePushSetting('adminEnabled', e.target.checked)} 
-                      style={{ opacity: 0, width: 0, height: 0 }} 
-                    />
-                    <span style={{
-                      position: 'absolute',
-                      cursor: 'pointer',
-                      inset: 0,
-                      backgroundColor: pushSettings.adminEnabled ? 'var(--primary)' : '#444',
-                      transition: '0.3s',
-                      borderRadius: '34px'
-                    }}>
-                      <span style={{
-                        position: 'absolute',
-                        content: '""',
-                        height: '20px',
-                        width: '20px',
-                        left: pushSettings.adminEnabled ? '26px' : '4px',
-                        bottom: '4px',
-                        backgroundColor: pushSettings.adminEnabled ? '#000' : '#fff',
-                        transition: '0.3s',
-                        borderRadius: '50%',
-                        boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-                      }} />
-                    </span>
-                  </label>
+                  <PortalGlassSwitch
+                    checked={pushSettings.adminEnabled}
+                    onChange={(next) => onTogglePushSetting('adminEnabled', next)}
+                  />
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
                   <div>
-                    <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>登録編集申請の管理者向け通知</div>
-                    <div style={{ fontSize: '16px', color: 'var(--text-muted)', marginTop: '4px' }}>他の市民から車両登録情報の編集申請が提出された際にプッシュ通知を受け取ります。</div>
+                    <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>登録編集申請の管理者向け通知</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>他の市民から車両登録情報の編集申請が提出された際にプッシュ通知を受け取ります。</div>
                   </div>
-                  <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-                    <input 
-                      type="checkbox" 
-                      checked={pushSettings.adminEditEnabled} 
-                      onChange={(e) => onTogglePushSetting('adminEditEnabled', e.target.checked)} 
-                      style={{ opacity: 0, width: 0, height: 0 }} 
-                    />
-                    <span style={{
-                      position: 'absolute',
-                      cursor: 'pointer',
-                      inset: 0,
-                      backgroundColor: pushSettings.adminEditEnabled ? 'var(--primary)' : '#444',
-                      transition: '0.3s',
-                      borderRadius: '34px'
-                    }}>
-                      <span style={{
-                        position: 'absolute',
-                        content: '""',
-                        height: '20px',
-                        width: '20px',
-                        left: pushSettings.adminEditEnabled ? '26px' : '4px',
-                        bottom: '4px',
-                        backgroundColor: pushSettings.adminEditEnabled ? '#000' : '#fff',
-                        transition: '0.3s',
-                        borderRadius: '50%',
-                        boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-                      }} />
-                    </span>
-                  </label>
+                  <PortalGlassSwitch
+                    checked={pushSettings.adminEditEnabled}
+                    onChange={(next) => onTogglePushSetting('adminEditEnabled', next)}
+                  />
                 </div>
               </>
             )}
 
-            <hr style={{ border: 'none', borderBottom: '1px solid var(--glass-border)', margin: '16px 0' }} />
-            <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--primary)', marginBottom: '8px' }}>市民タイムライン通知</div>
+            <hr style={{ border: 'none', borderBottom: '1px solid var(--glass-border)', margin: '8px 0' }} />
+            <div style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--primary)' }}>市民タイムライン通知</div>
 
-            {/* Timeline Like Toggle */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
               <div>
-                <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>「いいね」通知</div>
-                <div style={{ fontSize: '16px', color: 'var(--text-muted)', marginTop: '4px' }}>自分の投稿にいいねされた際に通知を受け取ります。</div>
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>「いいね」通知</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>自分の投稿にいいねされた際に通知を受け取ります。</div>
               </div>
-              <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-                <input 
-                  type="checkbox" 
-                  checked={pushSettings.timelineLikeEnabled} 
-                  onChange={(e) => onTogglePushSetting('timelineLikeEnabled', e.target.checked)} 
-                  style={{ opacity: 0, width: 0, height: 0 }} 
-                />
-                <span style={{
-                  position: 'absolute',
-                  cursor: 'pointer',
-                  inset: 0,
-                  backgroundColor: pushSettings.timelineLikeEnabled ? 'var(--primary)' : '#444',
-                  transition: '0.3s',
-                  borderRadius: '34px'
-                }}>
-                  <span style={{
-                    position: 'absolute',
-                    content: '""',
-                    height: '20px',
-                    width: '20px',
-                    left: pushSettings.timelineLikeEnabled ? '26px' : '4px',
-                    bottom: '4px',
-                    backgroundColor: pushSettings.timelineLikeEnabled ? '#000' : '#fff',
-                    transition: '0.3s',
-                    borderRadius: '50%',
-                    boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-                  }} />
-                </span>
-              </label>
+              <PortalGlassSwitch
+                checked={pushSettings.timelineLikeEnabled}
+                onChange={(next) => onTogglePushSetting('timelineLikeEnabled', next)}
+              />
             </div>
 
-            {/* Timeline Comment Toggle */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
               <div>
-                <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>「コメント（返信）」通知</div>
-                <div style={{ fontSize: '16px', color: 'var(--text-muted)', marginTop: '4px' }}>自分の投稿に返信があった際に通知を受け取ります。</div>
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>「コメント（返信）」通知</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>自分の投稿に返信があった際に通知を受け取ります。</div>
               </div>
-              <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-                <input 
-                  type="checkbox" 
-                  checked={pushSettings.timelineCommentEnabled} 
-                  onChange={(e) => onTogglePushSetting('timelineCommentEnabled', e.target.checked)} 
-                  style={{ opacity: 0, width: 0, height: 0 }} 
-                />
-                <span style={{
-                  position: 'absolute',
-                  cursor: 'pointer',
-                  inset: 0,
-                  backgroundColor: pushSettings.timelineCommentEnabled ? 'var(--primary)' : '#444',
-                  transition: '0.3s',
-                  borderRadius: '34px'
-                }}>
-                  <span style={{
-                    position: 'absolute',
-                    content: '""',
-                    height: '20px',
-                    width: '20px',
-                    left: pushSettings.timelineCommentEnabled ? '26px' : '4px',
-                    bottom: '4px',
-                    backgroundColor: pushSettings.timelineCommentEnabled ? '#000' : '#fff',
-                    transition: '0.3s',
-                    borderRadius: '50%',
-                    boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-                  }} />
-                </span>
-              </label>
+              <PortalGlassSwitch
+                checked={pushSettings.timelineCommentEnabled}
+                onChange={(next) => onTogglePushSetting('timelineCommentEnabled', next)}
+              />
             </div>
 
-            {/* Timeline New Post Toggle */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
               <div>
-                <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>「新着投稿」通知</div>
-                <div style={{ fontSize: '16px', color: 'var(--text-muted)', marginTop: '4px' }}>他の市民が新しくタイムラインへ投稿した際に通知を受け取ります。</div>
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>「新着投稿」通知</div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>他の市民が新しくタイムラインへ投稿した際に通知を受け取ります。</div>
               </div>
-              <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-                <input 
-                  type="checkbox" 
-                  checked={pushSettings.timelineNewPostEnabled} 
-                  onChange={(e) => onTogglePushSetting('timelineNewPostEnabled', e.target.checked)} 
-                  style={{ opacity: 0, width: 0, height: 0 }} 
-                />
-                <span style={{
-                  position: 'absolute',
-                  cursor: 'pointer',
-                  inset: 0,
-                  backgroundColor: pushSettings.timelineNewPostEnabled ? 'var(--primary)' : '#444',
-                  transition: '0.3s',
-                  borderRadius: '34px'
-                }}>
-                  <span style={{
-                    position: 'absolute',
-                    content: '""',
-                    height: '20px',
-                    width: '20px',
-                    left: pushSettings.timelineNewPostEnabled ? '26px' : '4px',
-                    bottom: '4px',
-                    backgroundColor: pushSettings.timelineNewPostEnabled ? '#000' : '#fff',
-                    transition: '0.3s',
-                    borderRadius: '50%',
-                    boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-                  }} />
-                </span>
-              </label>
+              <PortalGlassSwitch
+                checked={pushSettings.timelineNewPostEnabled}
+                onChange={(next) => onTogglePushSetting('timelineNewPostEnabled', next)}
+              />
             </div>
 
-            {/* 登録中の通知デバイス一覧 */}
-            {/* Discord-style Advanced Notification Settings */}
-            <div style={{ marginTop: '12px', borderTop: '1px solid var(--glass-border)', paddingTop: '14px' }}>
+            <div style={{ marginTop: '8px', borderTop: '1px solid var(--glass-border)', paddingTop: '12px' }}>
               <button
                 type="button"
                 onClick={() => setShowAdvancedPushSettings(!showAdvancedPushSettings)}
@@ -735,63 +552,48 @@ export const ProfileView = ({
                   textAlign: 'left'
                 }}
               >
-                <span style={{ fontSize: '15px', fontWeight: 600 }}>
+                <span style={{ fontSize: '0.92rem', fontWeight: 700 }}>
                   {showAdvancedPushSettings ? '詳細通知設定を非表示' : '詳細通知設定を表示'}
                 </span>
                 {showAdvancedPushSettings ? (
-                  <ChevronUp size={20} style={{ color: 'var(--text-muted)' }} />
+                  <ChevronUp size={18} style={{ color: 'var(--text-muted)' }} />
                 ) : (
-                  <ChevronDown size={20} style={{ color: 'var(--text-muted)' }} />
+                  <ChevronDown size={18} style={{ color: 'var(--text-muted)' }} />
                 )}
               </button>
 
               {showAdvancedPushSettings && (
                 <div style={{
-                  marginTop: '12px',
+                  marginTop: '10px',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   gap: '16px',
-                  padding: '16px',
-                  background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)',
-                  borderRadius: '12px',
+                  padding: '14px 16px',
+                  background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)',
+                  borderRadius: '14px',
                   border: '1px solid var(--glass-border)',
                   flexWrap: 'wrap'
                 }}>
-                  <div style={{ flex: '1 1 280px' }}>
-                    <div style={{ fontSize: '15px', fontWeight: 600, color: 'var(--text-main)' }}>モバイル通知の一時的な停止</div>
-                    <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '6px', lineHeight: 1.5 }}>
-                      パソコンでご利用中はモバイルデバイスにプッシュ通知が送信されません。この設定では、デスクトップが休止状態になってからモバイル通知が再開されるまでの時間を選択できます。
+                  <div style={{ flex: '1 1 260px' }}>
+                    <div style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-main)' }}>モバイル通知の一時的な停止</div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px', lineHeight: 1.5 }}>
+                      パソコンでご利用中はモバイルデバイスにプッシュ通知が送信されません。デスクトップが休止状態になってからモバイル通知が再開されるまでの時間を選択できます。
                     </div>
                   </div>
-
-                  <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
-                    <select
-                      value={mobilePushTimeout}
-                      onChange={(e) => handleMobilePushTimeoutChange(Number(e.target.value))}
-                      style={{
-                        appearance: 'none',
-                        WebkitAppearance: 'none',
-                        backgroundColor: theme === 'light' ? '#f8fafc' : '#14171f',
-                        color: 'var(--text-main)',
-                        border: '1px solid var(--glass-border)',
-                        borderRadius: '8px',
-                        padding: '10px 36px 10px 16px',
-                        fontSize: '14px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        outline: 'none',
-                        minWidth: '110px'
-                      }}
-                    >
-                      <option value={1}>1分</option>
-                      <option value={2}>2分</option>
-                      <option value={5}>5分</option>
-                      <option value={10}>10分</option>
-                      <option value={0}>なし（常にスマホにも送信）</option>
-                    </select>
-                    <ChevronDown size={16} style={{ position: 'absolute', right: '12px', pointerEvents: 'none', color: 'var(--text-muted)' }} />
-                  </div>
+                  <PortalGlassSelect
+                    ariaLabel="モバイル通知の一時的な停止"
+                    value={String(mobilePushTimeout)}
+                    onValueChange={(v) => { if (v !== null) handleMobilePushTimeoutChange(Number(v)); }}
+                    className="!w-auto min-w-[160px]"
+                    options={[
+                      { value: '1', label: '1分' },
+                      { value: '2', label: '2分' },
+                      { value: '5', label: '5分' },
+                      { value: '10', label: '10分' },
+                      { value: '0', label: 'なし（常に送信）' },
+                    ]}
+                  />
                 </div>
               )}
             </div>
@@ -953,15 +755,15 @@ export const ProfileView = ({
               )}
 
               <div style={{ display: 'flex', justifyContent: 'center', marginTop: '8px' }}>
-                <button
-                  type="button"
+                <PortalGlassButton
+                  variant="primary"
+                  size="lg"
                   onClick={handleRegisterPasskey}
                   disabled={passkeyLoading}
-                  className="btn btn-primary"
-                  style={{ padding: '16px 24px', borderRadius: '12px', fontSize: '0.95rem', cursor: 'pointer', width: '100%', justifyContent: 'center' }}
+                  className="w-full"
                 >
                   {passkeyLoading ? '処理中...' : (passkeys.length > 0 ? '＋ 別のパスキーを追加' : 'パスキーを登録する')}
-                </button>
+                </PortalGlassButton>
               </div>
             </>
           )}
@@ -994,141 +796,63 @@ export const ProfileView = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
           <div>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
               {window.electronAPI?.isDesktop ? 'デスクトップ版 (Windows)' : isNative ? 'Androidアプリ版' : 'Web版（クラウド常時最新）'}
             </div>
-            <div style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="portal-tabular" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               v{appVersion}
               {!window.electronAPI?.isDesktop && !isNative && (
-                <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--primary)', background: 'rgba(0,193,102,0.1)', padding: '2px 8px', borderRadius: '6px' }}>
-                  常時最新
-                </span>
+                <PortalGlassBadge className="bg-emerald-600 text-white">LIVE</PortalGlassBadge>
               )}
             </div>
           </div>
           {(isNative || window.electronAPI?.isDesktop) && (
-            <button
-              type="button"
+            <PortalGlassButton
+              size="md"
+              variant="primary"
               onClick={onCheckUpdate}
               disabled={isCheckingUpdate}
-              className="btn btn-primary"
-              style={{ padding: '12px 20px', borderRadius: '10px', fontSize: '0.85rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}
             >
               {isCheckingUpdate ? '確認中...' : '最新バージョンをチェック'}
-            </button>
+            </PortalGlassButton>
           )}
         </div>
 
         {isNative && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
             <div>
-              <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>起動時に自動更新をチェック</div>
-              <div style={{ fontSize: '16px', color: 'var(--text-muted)', marginTop: '4px' }}>アプリの起動時に自動で最新版を確認します。</div>
+              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>起動時に自動更新をチェック</div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>アプリの起動時に自動で最新版を確認します。</div>
             </div>
-            <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-              <input 
-                type="checkbox" 
-                checked={autoCheckUpdates} 
-                onChange={(e) => onToggleAutoCheck(e.target.checked)} 
-                style={{ opacity: 0, width: 0, height: 0 }} 
-              />
-              <span style={{
-                position: 'absolute',
-                cursor: 'pointer',
-                inset: 0,
-                backgroundColor: autoCheckUpdates ? 'var(--primary)' : '#444',
-                transition: '0.3s',
-                borderRadius: '34px'
-              }}>
-                <span style={{
-                  position: 'absolute',
-                  content: '""',
-                  height: '20px',
-                  width: '20px',
-                  left: autoCheckUpdates ? '26px' : '4px',
-                  bottom: '4px',
-                  backgroundColor: autoCheckUpdates ? '#000' : '#fff',
-                  transition: '0.3s',
-                  borderRadius: '50%',
-                  boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-                }} />
-              </span>
-            </label>
+            <PortalGlassSwitch
+              checked={autoCheckUpdates}
+              onChange={(next) => onToggleAutoCheck(next)}
+            />
           </div>
         )}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
           <div>
-            <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>軽量モード (パフォーマンス優先)</div>
-            <div style={{ fontSize: '16px', color: 'var(--text-muted)', marginTop: '4px' }}>ガラスのブラー効果 (blur) やアニメーションを無効にし、低スペック端末の動作速度を向上させます。</div>
+            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>軽量モード (パフォーマンス優先)</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>ガラスのブラー効果やアニメーション・WebGLを無効にし、低スペック端末の動作速度を向上させます。</div>
           </div>
-          <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-            <input 
-              type="checkbox" 
-              checked={liteMode} 
-              onChange={(e) => onToggleLiteMode(e.target.checked)} 
-              style={{ opacity: 0, width: 0, height: 0 }} 
-            />
-            <span style={{
-              position: 'absolute',
-              cursor: 'pointer',
-              inset: 0,
-              backgroundColor: liteMode ? 'var(--primary)' : '#444',
-              transition: '0.3s',
-              borderRadius: '34px'
-            }}>
-              <span style={{
-                position: 'absolute',
-                content: '""',
-                height: '20px',
-                width: '20px',
-                left: liteMode ? '26px' : '4px',
-                bottom: '4px',
-                backgroundColor: liteMode ? '#000' : '#fff',
-                transition: '0.3s',
-                borderRadius: '50%',
-                boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-              }} />
-            </span>
-          </label>
+          <PortalGlassSwitch
+            checked={liteMode}
+            onChange={(next) => onToggleLiteMode(next)}
+          />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: theme === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '14px 16px', background: theme === 'light' ? 'rgba(0,0,0,0.025)' : 'rgba(255,255,255,0.03)', borderRadius: '14px', border: '1px solid var(--glass-border)' }}>
           <div>
-            <div style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-main)' }}>データセーバー (低速回線向け)</div>
-            <div style={{ fontSize: '16px', color: 'var(--text-muted)', marginTop: '4px' }}>タイムライン等の画像を低解像度でプレースホルダー表示し、タップするまで高画質画像のロードを抑制します。</div>
+            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>データセーバー (低速回線向け)</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '3px' }}>タイムライン等の画像を低解像度でプレースホルダー表示し、タップするまで高画質画像のロードを抑制します。</div>
           </div>
-          <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '50px', minWidth: '50px', height: '28px', cursor: 'pointer', flexShrink: 0 }}>
-            <input 
-              type="checkbox" 
-              checked={dataSaverEnabled} 
-              onChange={(e) => onToggleDataSaver(e.target.checked)} 
-              style={{ opacity: 0, width: 0, height: 0 }} 
-            />
-            <span style={{
-              position: 'absolute',
-              cursor: 'pointer',
-              inset: 0,
-              backgroundColor: dataSaverEnabled ? 'var(--primary)' : '#444',
-              transition: '0.3s',
-              borderRadius: '34px'
-            }}>
-              <span style={{
-                position: 'absolute',
-                content: '""',
-                height: '20px',
-                width: '20px',
-                left: dataSaverEnabled ? '26px' : '4px',
-                bottom: '4px',
-                backgroundColor: dataSaverEnabled ? '#000' : '#fff',
-                transition: '0.3s',
-                borderRadius: '50%',
-                boxShadow: '0 2px 5px rgba(0,0,0,0.3)'
-              }} />
-            </span>
-          </label>
+          <PortalGlassSwitch
+            checked={dataSaverEnabled}
+            onChange={(next) => onToggleDataSaver(next)}
+          />
         </div>
       </div>
 

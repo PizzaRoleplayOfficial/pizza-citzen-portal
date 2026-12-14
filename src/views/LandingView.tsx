@@ -1,5 +1,6 @@
 import React from 'react';
 import { SpotlightGlareCard } from '../components/AceternityUI';
+import { PortalGlassActionButton, PortalGlassBadge, PortalGlassButton, PortalGlassCard } from '../components/PortalGlass';
 import { LayoutDashboard, ShieldCheck, Search as SearchIcon, Compass, Key, RefreshCw } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
@@ -344,75 +345,41 @@ export const LandingView = ({ onLoginSuccess }: LandingViewProps) => {
           極めてスマートで直感的なインターフェースで統合。
         </p>
         
-        {/* Discord ログインボタン（プレミアムネオングラデーション） */}
-        <div style={{ marginBottom: '16px' }}>
-          <button 
-            onClick={async () => {
+        {/* Discord ログイン CTA (Liquid Glass Action Button) */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', marginBottom: '28px' }}>
+          <PortalGlassActionButton
+            variant="primary"
+            className="w-full max-w-[320px] !bg-gradient-to-r !from-[#00c166] !to-[#00a8ff] !text-black !font-extrabold"
+            pendingLabel="接続中..."
+            onAction={async () => {
               if (Capacitor.isNativePlatform()) {
                 await Browser.open({ url: 'https://pizza-citzen-portal.pages.dev/api/auth/login?source=app' });
               } else {
                 window.location.href = '/api/auth/login';
               }
-            }} 
-            className="btn" 
-            style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center',
-              justifyContent: 'center', 
-              width: '100%', 
-              maxWidth: '320px', 
-              padding: '18px 32px', 
-              fontSize: '1.1rem', 
-              borderRadius: '16px', 
-              textDecoration: 'none', 
-              color: '#000', 
-              fontWeight: 800, 
-              border: 'none', 
-              cursor: 'pointer',
-              background: 'linear-gradient(135deg, #00c166 0%, #00d2fc 100%)',
-              boxShadow: '0 6px 24px rgba(0, 193, 102, 0.35), inset 0 2px 4px rgba(255,255,255,0.3)',
-              transition: 'transform 0.2s, box-shadow 0.2s',
             }}
           >
-            <Compass size={20} style={{ marginRight: '10px' }} /> Discordでログイン
-          </button>
-        </div>
+            <Compass size={18} />
+            <span>Discordでログイン</span>
+          </PortalGlassActionButton>
 
-        {/* パスキー ログインボタン */}
-        {isWebAuthnSupported && (
-          <div style={{ marginBottom: '24px' }}>
-            <button 
-              onClick={handlePasskeyLogin} 
+          {isWebAuthnSupported && (
+            <PortalGlassButton
+              size="lg"
+              variant="glass"
+              onClick={handlePasskeyLogin}
               disabled={passkeyLoading}
-              className="btn" 
-              style={{ 
-                display: 'inline-flex', 
-                alignItems: 'center',
-                justifyContent: 'center', 
-                width: '100%', 
-                maxWidth: '320px', 
-                padding: '18px 32px', 
-                fontSize: '1.1rem', 
-                borderRadius: '16px', 
-                textDecoration: 'none', 
-                color: '#fff', 
-                fontWeight: 800, 
-                border: '1px solid rgba(0, 193, 102, 0.4)', 
-                cursor: 'pointer',
-                background: 'rgba(0, 193, 102, 0.1)',
-                boxShadow: '0 4px 15px rgba(0, 193, 102, 0.15)',
-                transition: 'all 0.2s',
-              }}
+              className="w-full max-w-[320px] !text-white !border-emerald-400/35"
             >
               {passkeyLoading ? (
-                <RefreshCw size={20} className="animate-spin" style={{ marginRight: '10px' }} />
+                <RefreshCw size={18} className="animate-spin" />
               ) : (
-                <Key size={20} style={{ marginRight: '10px' }} />
+                <Key size={18} />
               )}
-              {passkeyLoading ? '照合中...' : 'パスキーでログイン'}
-            </button>
-          </div>
-        )}
+              <span>{passkeyLoading ? '照合中...' : 'パスキーでログイン'}</span>
+            </PortalGlassButton>
+          )}
+        </div>
 
         {/* パスキーエラーメッセージ */}
         {passkeyError && (
@@ -431,61 +398,39 @@ export const LandingView = ({ onLoginSuccess }: LandingViewProps) => {
         )}
 
         {/* Discordサーバーへの招待リンク */}
-        <div style={{ marginBottom: '64px' }}>
-          <a 
-            href="https://discord.gg/RruM8Gqc4m" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '10px',
-              color: '#fff',
-              background: 'rgba(88, 101, 242, 0.15)',
-              border: '1px solid rgba(88, 101, 242, 0.3)',
-              padding: '12px 24px',
-              borderRadius: '20px',
-              fontSize: '0.9rem',
-              fontWeight: 700,
-              textDecoration: 'none',
-              transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-              boxShadow: '0 8px 24px rgba(88, 101, 242, 0.2)'
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.background = 'rgba(88, 101, 242, 0.35)';
-              e.currentTarget.style.borderColor = 'rgba(88, 101, 242, 0.5)';
-              e.currentTarget.style.transform = 'translateY(-2px) scale(1.03)';
-              e.currentTarget.style.boxShadow = '0 12px 30px rgba(88, 101, 242, 0.4)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.background = 'rgba(88, 101, 242, 0.15)';
-              e.currentTarget.style.borderColor = 'rgba(88, 101, 242, 0.3)';
-              e.currentTarget.style.transform = 'none';
-              e.currentTarget.style.boxShadow = '0 8px 24px rgba(88, 101, 242, 0.2)';
-            }}
+        <div style={{ marginBottom: '56px' }}>
+          <PortalGlassButton
+            asChild
+            size="md"
+            variant="glass"
+            className="!text-white !border-[#5865F2]/40 !bg-[#5865F2]/20"
           >
-            <svg width="18" height="18" viewBox="0 0 127.14 96.36" fill="#5865F2" style={{ display: 'inline-block', verticalAlign: 'middle', filter: 'drop-shadow(0 0 4px rgba(88, 101, 242, 0.6))' }}>
-              <path d="M107.7,8.07A105.15,105.15,0,0,0,77.26,0a77.19,77.19,0,0,0-3.3,6.83A96.67,96.67,0,0,0,53.22,6.83,77.19,77.19,0,0,0,49.88,0,105.15,105.15,0,0,0,19.44,8.07C3.66,31.58-1.86,54.65,1,77.53A105.73,105.73,0,0,0,32,96.36a77.7,77.7,0,0,0,6.63-10.85,68.43,68.43,0,0,1-10.5-5c.87-.64,1.71-1.34,2.51-2a75.58,75.58,0,0,0,73,0c.8.71,1.64,1.41,2.51,2a68.43,68.43,0,0,1-10.5,5,77.7,77.7,0,0,0,6.63,10.85,105.73,105.73,0,0,0,31-18.83C129.87,50.22,123.6,27.31,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53S36.18,40.36,42.45,40.36,53.83,46,53.83,53,48.72,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.24,60,73.24,53S78.41,40.36,84.69,40.36,96.07,46,96.07,53,91,65.69,84.69,65.69Z" />
-            </svg>
-            <span>ぴっざぁ公式Discordサーバーに参加</span>
-          </a>
+            <a href="https://discord.gg/RruM8Gqc4m" target="_blank" rel="noopener noreferrer">
+              <svg width="17" height="17" viewBox="0 0 127.14 96.36" fill="#5865F2" style={{ display: 'inline-block' }}>
+                <path d="M107.7,8.07A105.15,105.15,0,0,0,77.26,0a77.19,77.19,0,0,0-3.3,6.83A96.67,96.67,0,0,0,53.22,6.83,77.19,77.19,0,0,0,49.88,0,105.15,105.15,0,0,0,19.44,8.07C3.66,31.58-1.86,54.65,1,77.53A105.73,105.73,0,0,0,32,96.36a77.7,77.7,0,0,0,6.63-10.85,68.43,68.43,0,0,1-10.5-5c.87-.64,1.71-1.34,2.51-2a75.58,75.58,0,0,0,73,0c.8.71,1.64,1.41,2.51,2a68.43,68.43,0,0,1-10.5,5,77.7,77.7,0,0,0,6.63,10.85,105.73,105.73,0,0,0,31-18.83C129.87,50.22,123.6,27.31,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53S36.18,40.36,42.45,40.36,53.83,46,53.83,53,48.72,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.24,60,73.24,53S78.41,40.36,84.69,40.36,96.07,46,96.07,53,91,65.69,84.69,65.69Z" />
+              </svg>
+              <span>ぴっざぁ公式Discordサーバーに参加</span>
+            </a>
+          </PortalGlassButton>
         </div>
 
-        {/* プレミアムフィーチャーグリッド (Asymmetric Bento Grid + Spotlight) */}
-        <div className="landing-bento-grid">
-          <SpotlightGlareCard
-            variant="spotlight"
-            enableTilt={false}
-            spotlightColor="rgba(0, 193, 102, 0.22)"
-            className="glass card landing-bento-featured"
-            style={{ padding: '32px', borderRadius: '24px', background: 'var(--panel-bg)', border: '1px solid var(--glass-border)' }}
+        {/* プレミアムフィーチャーグリッド (Asymmetric Bento Grid + WebGL2 Featured Card) */}
+        <div className="landing-bento-grid text-left">
+          <PortalGlassCard
+            live
+            blur={10}
+            tint={0.5}
+            className="landing-bento-featured !rounded-[24px] !p-7 border border-white/15 text-left"
           >
-            <div style={{ width: '48px', height: '48px', background: 'rgba(0,193,102,0.12)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '20px' }}>
-              <LayoutDashboard size={28} color="var(--primary)" style={{ filter: 'drop-shadow(0 0 8px rgba(0, 193, 102, 0.4))' }} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <div style={{ width: '48px', height: '48px', background: 'rgba(0,193,102,0.16)', borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <LayoutDashboard size={26} color="var(--primary)" />
+              </div>
+              <PortalGlassBadge className="bg-emerald-500 text-black">CORE</PortalGlassBadge>
             </div>
-            <h3 style={{ marginBottom: '12px', fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)' }}>スマートガレージ</h3>
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', lineHeight: 1.65 }}>所有車両を一覧で一括管理。リアルタイムでステータス（承認/却下）やナンバー登録状況をスマートに追跡。</p>
-          </SpotlightGlareCard>
+            <h3 style={{ marginBottom: '10px', fontSize: '1.25rem', fontWeight: 800, color: '#ffffff' }}>スマートガレージ</h3>
+            <p style={{ fontSize: '0.92rem', color: 'rgba(255,255,255,0.75)', lineHeight: 1.65 }}>所有車両を一覧で一括管理。リアルタイムでステータス（承認/却下）やナンバー登録状況をスマートに追跡。</p>
+          </PortalGlassCard>
           
           <SpotlightGlareCard
             variant="spotlight"

@@ -49,6 +49,22 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { LiquidGlassSvgFilters, SpotlightGlareCard, FloatingDock } from './components/AceternityUI';
+import {
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuSeparator,
+  GlassDropdownMenuTrigger,
+  GlassLens,
+  PortalGlassActionButton,
+  PortalGlassBadge,
+  PortalGlassButton,
+  PortalGlassInput,
+  PortalGlassModal,
+  PortalGlassSelect,
+  PortalGlassTabs,
+  PortalGlassToasterBridge,
+} from './components/PortalGlass';
 import { isNative, pickImagesNative, pickImageFilesNative } from './utils/native';
 import { 
   checkLatestRelease, 
@@ -506,15 +522,17 @@ export default function App() {
               );
 
               // In-app sliding glassmorphic toast
-              setInAppToast({
-                title,
-                desc: bodyText,
-                action: () => {
-                  triggerHaptic('medium');
-                  setView('messages');
-                  setDmTargetConversationId(latestUnreadConv.id);
+              window.dispatchEvent(new CustomEvent('gv-toast', {
+                detail: {
+                  title,
+                  desc: bodyText,
+                  action: () => {
+                    triggerHaptic('medium');
+                    setView('messages');
+                    setDmTargetConversationId(latestUnreadConv.id);
+                  }
                 }
-              });
+              }));
             }
           } catch (notifErr) {
             console.error('Failed to trigger DM notification:', notifErr);
@@ -816,33 +834,6 @@ export default function App() {
   const isMobile = useIsMobile();
 
   const [holoPos, setHoloPos] = useState({ x: 50, y: 50, active: false });
-  const [inAppToast, setInAppToast] = useState<{ title: string; desc: string; type?: 'success' | 'warning' | 'error' | 'info'; action?: () => void } | null>(null);
-
-  // Auto close toast after 4.5 seconds
-  useEffect(() => {
-    if (!inAppToast) return;
-    const timer = setTimeout(() => {
-      setInAppToast(null);
-    }, 4500);
-    return () => clearTimeout(timer);
-  }, [inAppToast]);
-
-  // Listen for global custom events to show toast notifications
-  useEffect(() => {
-    const handleGlobalToast = (e: Event) => {
-      const customEvent = e as CustomEvent<{ title: string; desc: string; type?: 'success' | 'warning' | 'error' | 'info'; action?: () => void }>;
-      if (customEvent.detail) {
-        setInAppToast({
-          title: customEvent.detail.title,
-          desc: customEvent.detail.desc,
-          type: customEvent.detail.type || 'info',
-          action: customEvent.detail.action
-        });
-      }
-    };
-    window.addEventListener('gv-toast', handleGlobalToast);
-    return () => window.removeEventListener('gv-toast', handleGlobalToast);
-  }, []);
 
   // Notifications related states (v2.2.0)
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -894,18 +885,20 @@ export default function App() {
             }
 
             // Trigger beautiful in-app sliding glassmorphic toast
-            setInAppToast({
-              title: newest.title || 'ぴっざぁ市民ポータル',
-              desc: newest.body || '新しい通知が届きました。',
-              action: () => {
-                triggerHaptic('medium');
-                if (newest.link_action) {
-                  handlePushNotificationAction({ action: newest.link_action });
-                } else {
-                  setShowNotifications(true);
+            window.dispatchEvent(new CustomEvent('gv-toast', {
+              detail: {
+                title: newest.title || 'ぴっざぁ市民ポータル',
+                desc: newest.body || '新しい通知が届きました。',
+                action: () => {
+                  triggerHaptic('medium');
+                  if (newest.link_action) {
+                    handlePushNotificationAction({ action: newest.link_action });
+                  } else {
+                    setShowNotifications(true);
+                  }
                 }
               }
-            });
+            }));
           }
         }
 
@@ -2150,11 +2143,13 @@ export default function App() {
         console.warn('Failed to set back gesture enabled:', err);
         const errMsg = err.message || String(err);
         if (!errMsg.toLowerCase().includes('not implemented')) {
-          setInAppToast({
-            title: 'BackGesture Error',
-            desc: `setEnabled(${shouldIntercept}) failed: ${errMsg}`,
-            type: 'error'
-          });
+          window.dispatchEvent(new CustomEvent('gv-toast', {
+            detail: {
+              title: 'BackGesture Error',
+              desc: `setEnabled(${shouldIntercept}) failed: ${errMsg}`,
+              type: 'error'
+            }
+          }));
         }
       });
     }
@@ -2217,11 +2212,13 @@ export default function App() {
         console.error('Failed to setup BackGesture listeners:', err);
         const errMsg = err.message || String(err);
         if (!errMsg.toLowerCase().includes('not implemented')) {
-          setInAppToast({
-            title: 'BackGesture Listeners Error',
-            desc: errMsg,
-            type: 'error'
-          });
+          window.dispatchEvent(new CustomEvent('gv-toast', {
+            detail: {
+              title: 'BackGesture Listeners Error',
+              desc: errMsg,
+              type: 'error'
+            }
+          }));
         }
       }
     };
@@ -3488,16 +3485,26 @@ export default function App() {
 
   if (isMaintenanceActive && !isAdmin) {
     return (
-      <MaintenanceView
-        maintenance={maintenanceInfo!}
-        onRefresh={fetchSystemStatus}
-        isChecking={isCheckingMaintenance}
-        onAdminLogin={handleAdminLogin}
-      />
+      <>
+        <PortalGlassToasterBridge />
+        <MaintenanceView
+          maintenance={maintenanceInfo!}
+          onRefresh={fetchSystemStatus}
+          isChecking={isCheckingMaintenance}
+          onAdminLogin={handleAdminLogin}
+        />
+      </>
     );
   }
 
-  if (!isLoggedIn) return <LandingView onLoginSuccess={(user) => { setCurrentUser(user); setIsLoggedIn(true); }} />;
+  if (!isLoggedIn) {
+    return (
+      <>
+        <PortalGlassToasterBridge />
+        <LandingView onLoginSuccess={(user) => { setCurrentUser(user); setIsLoggedIn(true); }} />
+      </>
+    );
+  }
 
   const isAnyModalOpen = showAddModal || showTrailerModal || showBetaAutoFillModal || rejectModal.isOpen || updateState.isOpen;
 
@@ -3509,6 +3516,7 @@ export default function App() {
       minHeight: '100vh',
       position: 'relative'
     }}>
+      <PortalGlassToasterBridge />
       <LiquidGlassSvgFilters />
       {/* Discord-style custom window drag bar for Windows Desktop */}
       {window.electronAPI?.isDesktop && (
@@ -3724,153 +3732,154 @@ export default function App() {
               </button>
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <button className={`btn-sidebar ${view === 'home' || view === 'intro' ? 'active' : ''}`} onClick={() => setView('home')} style={{ justifyContent: sidebarCollapsed ? 'center' : 'flex-start', padding: sidebarCollapsed ? '12px 0' : undefined }}>
-                <Home size={18} fill={view === 'home' || view === 'intro' ? 'currentColor' : 'none'} strokeWidth={view === 'home' || view === 'intro' ? 2.4 : 1.8} /> {!sidebarCollapsed && <span>ホーム</span>}
-              </button>
-              <button className={`btn-sidebar ${view === 'apply' ? 'active' : ''}`} onClick={() => setView('apply')} style={{ position: 'relative', justifyContent: sidebarCollapsed ? 'center' : 'flex-start', padding: sidebarCollapsed ? '12px 0' : undefined }}>
-                <ClipboardList size={18} strokeWidth={view === 'apply' ? 2.4 : 1.8} /> {!sidebarCollapsed && <span>市民申請</span>}
-                {(!myApplication || myApplication.status === 'rejected') && (
-                  <span className="badge-sidebar" style={sidebarCollapsed ? { position: 'absolute', top: '8px', right: '18px' } : {}} />
-                )}
-              </button>
-              <button className={`btn-sidebar ${view === 'garage' ? 'active' : ''}`} onClick={() => setView('garage')} style={{ justifyContent: sidebarCollapsed ? 'center' : 'flex-start', padding: sidebarCollapsed ? '12px 0' : undefined }}>
-                <LayoutDashboard size={18} fill={view === 'garage' ? 'currentColor' : 'none'} strokeWidth={view === 'garage' ? 2.4 : 1.8} /> {!sidebarCollapsed && <span>ガレージ</span>}
-              </button>
-              <button className={`btn-sidebar ${view === 'timeline' ? 'active' : ''}`} onClick={() => setView('timeline')} style={{ justifyContent: sidebarCollapsed ? 'center' : 'flex-start', padding: sidebarCollapsed ? '12px 0' : undefined }}>
-                <Flame size={18} fill={view === 'timeline' ? 'currentColor' : 'none'} strokeWidth={view === 'timeline' ? 2.4 : 1.8} /> {!sidebarCollapsed && <span>タイムライン</span>}
-              </button>
-              <button className={`btn-sidebar ${view === 'messages' ? 'active' : ''}`} onClick={() => setView('messages')} style={{ position: 'relative', justifyContent: sidebarCollapsed ? 'center' : 'flex-start', padding: sidebarCollapsed ? '12px 0' : undefined }}>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <MessageSquare size={18} fill={view === 'messages' ? 'currentColor' : 'none'} strokeWidth={view === 'messages' ? 2.4 : 1.8} />
-                  {unreadDmCount > 0 && (
-                    <span style={{
-                      position: 'absolute',
-                      top: '-6px',
-                      right: '-8px',
-                      background: 'var(--primary)',
-                      color: '#ffffff',
-                      borderRadius: '10px',
-                      fontSize: '0.65rem',
-                      fontWeight: 900,
-                      minWidth: '16px',
-                      height: '16px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: '0 3px',
-                      boxShadow: '0 2px 6px rgba(30, 58, 138, 0.3)'
-                    }}>
-                      {unreadDmCount > 9 ? '9+' : unreadDmCount}
-                    </span>
-                  )}
-                </div>
-                {!sidebarCollapsed && <span>メッセージ</span>}
-              </button>
-              <button className={`btn-sidebar ${view === 'profile' ? 'active' : ''}`} onClick={() => setView('profile')} style={{ justifyContent: sidebarCollapsed ? 'center' : 'flex-start', padding: sidebarCollapsed ? '12px 0' : undefined }}>
-                <UserIcon size={18} fill={view === 'profile' ? 'currentColor' : 'none'} strokeWidth={view === 'profile' ? 2.4 : 1.8} /> {!sidebarCollapsed && <span>設定</span>}
-              </button>
-            </div>
-
-            {/* ADMIN Section (Clear division for Admin users) */}
-            {currentUser.role === 'admin' && (
-              <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--border)' }}>
-                {!sidebarCollapsed && (
-                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', padding: '0 10px 6px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span>ADMIN / 管理</span>
-                    {totalAdminPending > 0 && (
-                      <span style={{ fontSize: '0.62rem', color: '#ef4444', fontWeight: 900 }}>
-                        {totalAdminPending}件の申請あり
-                      </span>
-                    )}
-                  </div>
-                )}
-                <button 
-                  className={`btn-sidebar ${view === 'admin' ? 'active' : ''} ${totalAdminPending > 0 ? 'has-pending-admin' : ''}`} 
-                  onClick={() => { triggerHaptic('light'); setView('admin'); }} 
-                  title={totalAdminPending > 0 ? `管理パネル (審査待ち: 車両 ${adminPendingVehiclesCount}件 / 市民申請 ${adminPendingAppsCount}件)` : '管理パネル'}
-                  style={{ 
-                    justifyContent: sidebarCollapsed ? 'center' : 'flex-start', 
-                    padding: sidebarCollapsed ? '12px 0' : undefined,
-                    position: 'relative'
+            <div
+              role="radiogroup"
+              aria-label="メインナビゲーション"
+              data-glass-host=""
+              className="portal-sidebar-nav relative isolate"
+            >
+              {!liteMode && !isAndroidApp && (
+                <GlassLens value={view === 'intro' ? 'home' : view} orientation="vertical" />
+              )}
+              {[
+                { key: 'home' as const, label: 'ホーム', Icon: Home, active: view === 'home' || view === 'intro' },
+                { key: 'apply' as const, label: '市民申請', Icon: ClipboardList, active: view === 'apply', alertDot: !myApplication || myApplication.status === 'rejected' },
+                { key: 'garage' as const, label: 'ガレージ', Icon: LayoutDashboard, active: view === 'garage' },
+                { key: 'timeline' as const, label: 'タイムライン', Icon: Flame, active: view === 'timeline' },
+                { key: 'messages' as const, label: 'メッセージ', Icon: MessageSquare, active: view === 'messages', countBadge: unreadDmCount },
+                { key: 'profile' as const, label: '設定', Icon: UserIcon, active: view === 'profile' },
+              ].map(({ key, label, Icon, active, alertDot, countBadge }) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => { triggerHaptic('light'); setView(key); }}
+                  className="portal-sidebar-item"
+                  style={{
+                    justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+                    padding: sidebarCollapsed ? '11px 0' : undefined,
                   }}
+                  title={label}
                 >
-                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <ShieldCheck size={18} fill={view === 'admin' ? 'currentColor' : 'none'} strokeWidth={view === 'admin' ? 2.4 : 1.8} />
-                    {sidebarCollapsed && totalAdminPending > 0 && (
-                      <span className="admin-icon-badge-dot">
-                        {totalAdminPending > 9 ? '9+' : totalAdminPending}
+                  {active && (
+                    <span
+                      aria-hidden
+                      data-glass-highlight=""
+                      className="absolute inset-0 rounded-full bg-white/95 shadow-sm dark:bg-white/15 [[data-glass-moving]_&]:opacity-0"
+                    />
+                  )}
+                  <span className="relative z-20 flex items-center justify-center shrink-0">
+                    <Icon size={18} fill={active && key !== 'apply' ? 'currentColor' : 'none'} strokeWidth={active ? 2.4 : 1.85} />
+                    {countBadge !== undefined && countBadge > 0 && (
+                      <span
+                        className="portal-tabular"
+                        style={{
+                          position: 'absolute',
+                          top: '-6px',
+                          right: '-8px',
+                          background: 'var(--primary)',
+                          color: '#ffffff',
+                          borderRadius: '10px',
+                          fontSize: '0.62rem',
+                          fontWeight: 900,
+                          minWidth: '16px',
+                          height: '16px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '0 4px',
+                        }}
+                      >
+                        {countBadge > 9 ? '9+' : countBadge}
                       </span>
                     )}
-                  </div>
-                  {!sidebarCollapsed && (
-                    <>
-                      <span style={{ flex: 1, textAlign: 'left' }}>管理パネル</span>
-                      {totalAdminPending > 0 && (
-                        <span className="admin-sidebar-badge">
-                          {totalAdminPending > 99 ? '99+' : totalAdminPending}
-                        </span>
-                      )}
-                    </>
+                  </span>
+                  {!sidebarCollapsed && <span className="relative z-20 truncate">{label}</span>}
+                  {alertDot && (
+                    <span
+                      className="badge-sidebar relative z-20"
+                      style={sidebarCollapsed ? { position: 'absolute', top: '8px', right: '16px' } : {}}
+                    />
                   )}
                 </button>
-              </div>
-            )}
+              ))}
 
-            {/* PC: 新規作成ボタン（コンパクトな Liquid Glass ポップオーバーメニューをボタンの右上に表示） */}
-            <div ref={sidebarCreateMenuRef} style={{ marginTop: '16px', position: 'relative' }}>
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('light');
-                  setShowSidebarCreateMenu(prev => !prev);
-                }}
-                className="btn btn-primary"
-                style={{
-                  width: '100%',
-                  padding: sidebarCollapsed ? '12px 0' : '12px 18px',
-                  borderRadius: '16px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  color: '#ffffff',
-                  fontWeight: 700,
-                  fontSize: '0.92rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
-                }}
-                title="新規作成 (Alt+N)"
-              >
-                <Plus size={18} strokeWidth={2.6} />
-                {!sidebarCollapsed && <span>新規作成</span>}
-              </button>
-
-              {showSidebarCreateMenu && (
-                <div
-                  className="desktop-popover-menu"
-                  style={
-                    sidebarCollapsed
-                      ? {
-                          position: 'absolute',
-                          left: 'calc(100% + 10px)',
-                          bottom: 0,
-                          minWidth: '225px'
-                        }
-                      : {
-                          position: 'absolute',
-                          bottom: 'calc(100% + 10px)',
-                          left: '24px',
-                          minWidth: '230px'
-                        }
-                  }
-                >
+              {/* ADMIN Section integrated into same GlassLens track */}
+              {currentUser.role === 'admin' && (
+                <>
+                  {!sidebarCollapsed && (
+                    <div style={{ fontSize: '0.66rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.09em', padding: '14px 12px 4px', borderTop: '1px solid var(--border)', marginTop: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span>ADMIN / 管理</span>
+                      {totalAdminPending > 0 && (
+                        <span className="portal-tabular" style={{ fontSize: '0.62rem', color: '#ef4444', fontWeight: 900 }}>
+                          {totalAdminPending}件
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <button
                     type="button"
-                    className="desktop-popover-item"
-                    onClick={() => {
+                    role="radio"
+                    aria-checked={view === 'admin'}
+                    onClick={() => { triggerHaptic('light'); setView('admin'); }}
+                    title={totalAdminPending > 0 ? `管理パネル (審査待ち: 車両 ${adminPendingVehiclesCount}件 / 市民申請 ${adminPendingAppsCount}件)` : '管理パネル'}
+                    className={`portal-sidebar-item ${totalAdminPending > 0 ? 'has-pending-admin' : ''}`}
+                    style={{
+                      justifyContent: sidebarCollapsed ? 'center' : 'flex-start',
+                      padding: sidebarCollapsed ? '11px 0' : undefined,
+                      marginTop: sidebarCollapsed ? '10px' : undefined,
+                    }}
+                  >
+                    {view === 'admin' && (
+                      <span
+                        aria-hidden
+                        data-glass-highlight=""
+                        className="absolute inset-0 rounded-full bg-white/95 shadow-sm dark:bg-white/15 [[data-glass-moving]_&]:opacity-0"
+                      />
+                    )}
+                    <span className="relative z-20 flex items-center justify-center shrink-0">
+                      <ShieldCheck size={18} fill={view === 'admin' ? 'currentColor' : 'none'} strokeWidth={view === 'admin' ? 2.4 : 1.85} />
+                      {sidebarCollapsed && totalAdminPending > 0 && (
+                        <span className="admin-icon-badge-dot">
+                          {totalAdminPending > 9 ? '9+' : totalAdminPending}
+                        </span>
+                      )}
+                    </span>
+                    {!sidebarCollapsed && (
+                      <>
+                        <span className="relative z-20 flex-1 text-left">管理パネル</span>
+                        {totalAdminPending > 0 && (
+                          <span className="admin-sidebar-badge relative z-20 portal-tabular">
+                            {totalAdminPending > 99 ? '99+' : totalAdminPending}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* PC: 新規作成ボタン（Liquid Glass ストレッチメニューがボタンから展開） */}
+            <div ref={sidebarCreateMenuRef} style={{ marginTop: '14px', position: 'relative' }}>
+              <GlassDropdownMenu
+                open={showSidebarCreateMenu}
+                onOpenChange={setShowSidebarCreateMenu}
+                from="bottom"
+              >
+                <GlassDropdownMenuTrigger
+                  onClick={() => triggerHaptic('light')}
+                  title="新規作成 (Alt+N)"
+                  className="!w-full !h-11 !bg-[#007aff] dark:!bg-[#0a84ff] !text-white !border-white/25 !shadow-[0_8px_22px_rgba(0,122,255,0.32)] !justify-center"
+                >
+                  <Plus size={18} strokeWidth={2.6} />
+                  {!sidebarCollapsed && <span>新規作成</span>}
+                </GlassDropdownMenuTrigger>
+                <GlassDropdownMenuContent side="top" align="start" className="min-w-[235px]">
+                  <GlassDropdownMenuItem
+                    onSelect={() => {
                       triggerHaptic('light');
-                      setShowSidebarCreateMenu(false);
                       if (view !== 'timeline') {
                         setView('timeline');
                         setTimeout(() => setTriggerTimelineComposer('post'), 150);
@@ -3879,17 +3888,13 @@ export default function App() {
                       }
                     }}
                   >
-                    <MessageSquare size={17} className="desktop-popover-icon" />
+                    <MessageSquare size={16} />
                     <span>タイムラインに投稿</span>
-                  </button>
-
+                  </GlassDropdownMenuItem>
                   {currentUser.role === 'admin' && (
-                    <button
-                      type="button"
-                      className="desktop-popover-item"
-                      onClick={() => {
+                    <GlassDropdownMenuItem
+                      onSelect={() => {
                         triggerHaptic('medium');
-                        setShowSidebarCreateMenu(false);
                         if (view !== 'timeline') {
                           setView('timeline');
                           setTimeout(() => setTriggerTimelineComposer('announcement'), 150);
@@ -3898,58 +3903,47 @@ export default function App() {
                         }
                       }}
                     >
-                      <span className="desktop-popover-icon" style={{ fontSize: '1rem', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '17px' }}>📢</span>
+                      <Flame size={16} />
                       <span>告知を作成</span>
-                    </button>
+                    </GlassDropdownMenuItem>
                   )}
-
-                  <button
-                    type="button"
-                    className="desktop-popover-item"
-                    onClick={() => {
+                  <GlassDropdownMenuSeparator />
+                  <GlassDropdownMenuItem
+                    onSelect={() => {
                       triggerHaptic('light');
-                      setShowSidebarCreateMenu(false);
                       if (!currentUser.roblox_username) {
-                        alert("ユーザー名を設定してください");
+                        alert('ユーザー名を設定してください');
                         setView('profile');
                         return;
                       }
-                      if (view !== 'garage') {
-                        setView('garage');
-                      }
+                      if (view !== 'garage') setView('garage');
                       setFormData({ game_type: 'gv', maker: '', model: '', year: 2024, trim: '', color: '', plate: '', plate_region: 'WISCONSIN', roblox_username: currentUser.roblox_username, image_data: '' });
                       setEditingVehicleId(null);
                       setShowAddModal(true);
                     }}
                   >
-                    <Car size={17} className="desktop-popover-icon" />
+                    <Car size={16} />
                     <span>車両を登録申請</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="desktop-popover-item"
-                    onClick={() => {
+                  </GlassDropdownMenuItem>
+                  <GlassDropdownMenuItem
+                    onSelect={() => {
                       triggerHaptic('light');
-                      setShowSidebarCreateMenu(false);
                       if (!currentUser.roblox_username) {
-                        alert("ユーザー名を設定してください");
+                        alert('ユーザー名を設定してください');
                         setView('profile');
                         return;
                       }
-                      if (view !== 'garage') {
-                        setView('garage');
-                      }
+                      if (view !== 'garage') setView('garage');
                       setTrailerFormData({ game_type: 'gv', model: '', maker: '', trailer_type: '', color: '', plate: '', plate_region: 'WISCONSIN', roblox_username: currentUser.roblox_username || '', image_data: '' });
                       setEditingVehicleId(null);
                       setShowTrailerModal(true);
                     }}
                   >
-                    <span className="desktop-popover-icon" style={{ fontSize: '1rem', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '17px' }}>🚛</span>
+                    <Car size={16} />
                     <span>トレーラーを追加申請</span>
-                  </button>
-                </div>
-              )}
+                  </GlassDropdownMenuItem>
+                </GlassDropdownMenuContent>
+              </GlassDropdownMenu>
             </div>
           </div>
 
@@ -4081,18 +4075,14 @@ export default function App() {
             </div>
           )}
 
-          <div className={isAndroidApp ? 'm3e-top-appbar' : undefined} style={{
-            background: theme === 'light' ? 'rgba(255, 255, 255, 0.85)' : 'rgba(10, 15, 25, 0.6)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
+          <div className={isAndroidApp ? 'm3e-top-appbar' : 'progressive-blur-top'} style={{
             paddingTop: (isMaintenanceActive && isAdmin) ? '12px' : 'max(env(safe-area-inset-top, 0px), 16px)',
-            paddingBottom: '16px',
+            paddingBottom: '14px',
             paddingLeft: 'max(env(safe-area-inset-left, 0px), 16px)',
             paddingRight: 'max(env(safe-area-inset-right, 0px), 16px)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            borderBottom: '1px solid var(--glass-border)'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
               {view === 'admin' && (
@@ -4179,87 +4169,64 @@ export default function App() {
               </button>
 
               <div ref={profileMenuRef} style={{ position: 'relative' }}>
-              <img
-                src={currentUser.avatar}
-                alt="u"
-                onClick={() => { triggerHaptic('light'); setShowProfileMenu(!showProfileMenu); }}
-                onError={(e) => handleAvatarError(e, currentUser.username)}
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  minWidth: '40px',
-                  minHeight: '40px',
-                  borderRadius: '50%',
-                  background: theme === 'dark' ? '#2c2c2e' : '#fff',
-                  objectFit: 'cover',
-                  cursor: 'pointer',
-                  border: showProfileMenu ? '2px solid var(--primary)' : '2px solid transparent',
-                  transition: 'border 0.2s',
-                  display: 'block'
-                }}
-              />
-              {showProfileMenu && (
-                <div className="glass liquid-glass-strong" style={{
-                  position: 'absolute',
-                  top: '44px',
-                  right: 0,
-                  background: 'var(--nav-bg)',
-                  border: '1px solid var(--glass-border)',
-                  borderRadius: '12px',
-                  padding: '8px',
-                  minWidth: '160px',
-                  boxShadow: theme === 'light' ? '0 8px 32px rgba(0,0,0,0.1)' : '0 8px 32px rgba(0,0,0,0.5)',
-                  zIndex: 200,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '4px'
-                }}>
-                  <div style={{ padding: '6px 12px', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-main)', borderBottom: '1px solid var(--glass-border)', marginBottom: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {currentUser.roblox_username || currentUser.username}
-                  </div>
-                  <button onClick={() => { triggerHaptic('light'); setView('apply'); setShowProfileMenu(false); }} style={{ background: 'none', border: 'none', padding: '10px 12px', borderRadius: '8px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer', width: '100%', textAlign: 'left', transition: 'background 0.2s' }} onMouseEnter={e => e.currentTarget.style.background = 'rgba(0,0,0,0.04)'} onMouseLeave={e => e.currentTarget.style.background = 'none'}>
-                    <ClipboardList size={14} /> 市民申請
-                  </button>
-                  {currentUser.role === 'admin' && (
-                    <button 
-                      onClick={() => { triggerHaptic('light'); setView('admin'); setShowProfileMenu(false); }} 
-                      style={{ 
-                        background: totalAdminPending > 0 ? 'rgba(239, 68, 68, 0.08)' : 'none', 
-                        border: totalAdminPending > 0 ? '1px solid rgba(239, 68, 68, 0.25)' : 'none', 
-                        padding: '10px 12px', 
-                        borderRadius: '8px', 
-                        color: totalAdminPending > 0 ? '#ef4444' : 'var(--primary)', 
-                        fontWeight: 700, 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        gap: '8px', 
-                        fontSize: '0.85rem', 
-                        cursor: 'pointer', 
-                        width: '100%', 
-                        textAlign: 'left', 
-                        transition: 'background 0.2s' 
-                      }} 
-                      onMouseEnter={e => e.currentTarget.style.background = totalAdminPending > 0 ? 'rgba(239, 68, 68, 0.12)' : 'rgba(30,58,138,0.06)'} 
-                      onMouseLeave={e => e.currentTarget.style.background = totalAdminPending > 0 ? 'rgba(239, 68, 68, 0.08)' : 'none'}
+                <GlassDropdownMenu open={showProfileMenu} onOpenChange={setShowProfileMenu}>
+                  <GlassDropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => triggerHaptic('light')}
+                      className="rounded-full p-0 border-0 bg-transparent cursor-pointer outline-none"
+                      aria-label="アカウントメニュー"
                     >
-                      <ShieldCheck size={14} /> 
-                      <span style={{ flex: 1 }}>管理パネル</span>
-                      {totalAdminPending > 0 && (
-                        <span className="admin-sidebar-badge" style={{ margin: 0, fontSize: '0.62rem', padding: '2px 6px' }}>
-                          {totalAdminPending}
-                        </span>
-                      )}
+                      <img
+                        src={currentUser.avatar}
+                        alt="u"
+                        onError={(e) => handleAvatarError(e, currentUser.username)}
+                        style={{
+                          width: '40px',
+                          height: '40px',
+                          minWidth: '40px',
+                          minHeight: '40px',
+                          borderRadius: '50%',
+                          background: theme === 'dark' ? '#2c2c2e' : '#fff',
+                          objectFit: 'cover',
+                          border: showProfileMenu ? '2px solid var(--primary)' : '2px solid transparent',
+                          transition: 'border 0.2s',
+                          display: 'block'
+                        }}
+                      />
                     </button>
-                  )}
-                  <button onClick={() => { triggerHaptic('light'); setView('profile'); setShowProfileMenu(false); }} style={{ background: 'none', border: 'none', padding: '10px 12px', borderRadius: '8px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer', width: '100%', textAlign: 'left', transition: 'background 0.2s' }} onMouseEnter={e => e.currentTarget.style.background = 'rgba(0,0,0,0.04)'} onMouseLeave={e => e.currentTarget.style.background = 'none'}>
-                    <UserIcon size={14} /> 設定
-                  </button>
-                  <a href="/api/auth/logout" style={{ textDecoration: 'none', padding: '10px 12px', borderRadius: '8px', color: 'var(--error)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', cursor: 'pointer', width: '100%', transition: 'background 0.2s' }} onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.08)'} onMouseLeave={e => e.currentTarget.style.background = 'none'}>
-                    <LogOut size={14} /> ログアウト
-                  </a>
-                </div>
-              )}
-            </div>
+                  </GlassDropdownMenuTrigger>
+                  <GlassDropdownMenuContent align="end" className="min-w-[190px]">
+                    <div className="px-3 py-1.5 text-xs font-extrabold opacity-75 truncate border-b border-current/10 mb-1">
+                      {currentUser.roblox_username || currentUser.username}
+                    </div>
+                    <GlassDropdownMenuItem onSelect={() => { triggerHaptic('light'); setView('apply'); }}>
+                      <ClipboardList size={14} /> <span>市民申請</span>
+                    </GlassDropdownMenuItem>
+                    {currentUser.role === 'admin' && (
+                      <GlassDropdownMenuItem onSelect={() => { triggerHaptic('light'); setView('admin'); }}>
+                        <ShieldCheck size={14} />
+                        <span className="flex-1">管理パネル</span>
+                        {totalAdminPending > 0 && (
+                          <span className="ml-2 rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-black text-white">
+                            {totalAdminPending}
+                          </span>
+                        )}
+                      </GlassDropdownMenuItem>
+                    )}
+                    <GlassDropdownMenuItem onSelect={() => { triggerHaptic('light'); setView('profile'); }}>
+                      <UserIcon size={14} /> <span>設定</span>
+                    </GlassDropdownMenuItem>
+                    <GlassDropdownMenuSeparator />
+                    <GlassDropdownMenuItem
+                      destructive
+                      onSelect={() => { window.location.href = '/api/auth/logout'; }}
+                    >
+                      <LogOut size={14} /> <span>ログアウト</span>
+                    </GlassDropdownMenuItem>
+                  </GlassDropdownMenuContent>
+                </GlassDropdownMenu>
+              </div>
           </div>
         </div>
         </div>
@@ -4290,56 +4257,38 @@ export default function App() {
         {view === 'home' ? (
           <div className="animate-fade" style={{ maxWidth: '100%', width: '100%', margin: isMobile ? '0 auto' : '0', display: 'flex', flexDirection: 'column', gap: '24px' }}>
             {/* Editorial Left-Aligned Header Strip */}
-            <div className="home-bento-header">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--primary)' }}>
+            <div className="home-bento-header appllama-view-enter">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <span className="portal-kicker">
                     GREENVIEW / RENSSELAER PORTAL
                   </span>
-                  <span style={{
-                    fontSize: '0.68rem',
-                    fontWeight: 800,
-                    padding: '2px 9px',
-                    borderRadius: '999px',
-                    background: myApplication?.status === 'approved'
-                      ? (theme === 'dark' ? 'rgba(52, 211, 153, 0.16)' : 'rgba(45, 106, 79, 0.10)')
-                      : myApplication?.status === 'pending'
-                      ? (theme === 'dark' ? 'rgba(251, 191, 36, 0.16)' : 'rgba(180, 83, 9, 0.10)')
-                      : (theme === 'dark' ? 'rgba(148, 163, 184, 0.16)' : 'rgba(100, 116, 139, 0.10)'),
-                    color: myApplication?.status === 'approved'
-                      ? (theme === 'dark' ? '#34d399' : '#2d6a4f')
-                      : myApplication?.status === 'pending'
-                      ? (theme === 'dark' ? '#fbbf24' : '#b45309')
-                      : 'var(--text-muted)',
-                    letterSpacing: '0.04em'
-                  }}>
-                    {myApplication?.status === 'approved' ? 'VERIFIED CITIZEN' : myApplication?.status === 'pending' ? 'PENDING REVIEW' : 'UNVERIFIED'}
-                  </span>
+                  <PortalGlassBadge
+                    className={
+                      myApplication?.status === 'approved'
+                        ? 'bg-emerald-600 text-white'
+                        : myApplication?.status === 'pending'
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-slate-500 text-white'
+                    }
+                  >
+                    {myApplication?.status === 'approved' ? 'VERIFIED' : myApplication?.status === 'pending' ? 'PENDING' : 'UNVERIFIED'}
+                  </PortalGlassBadge>
                 </div>
-                <h2 style={{ fontSize: isMobile ? '1.35rem' : '1.65rem', fontWeight: 800, margin: 0, color: 'var(--text-main)', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                <h2 className="portal-h1" style={{ margin: 0 }}>
                   ようこそ、{currentUser.roblox_username || currentUser.username} さん
                 </h2>
               </div>
 
-              <button
-                type="button"
+              <PortalGlassButton
+                size="sm"
+                variant="glass"
+                icon={<ChevronRight size={14} />}
                 onClick={() => { triggerHaptic('light'); setView('intro'); }}
-                className="btn-secondary"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '7px',
-                  padding: '8px 14px',
-                  borderRadius: '999px',
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
               >
-                <BookOpen size={15} style={{ color: 'var(--primary)' }} />
+                <BookOpen size={14} style={{ color: 'var(--primary)' }} />
                 <span>公式ルールブック</span>
-                <ChevronRight size={14} style={{ opacity: 0.7 }} />
-              </button>
+              </PortalGlassButton>
             </div>
 
             {/* Asymmetric Bento Grid */}
@@ -4496,23 +4445,23 @@ export default function App() {
                     車両登録簿
                   </h3>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0, flexWrap: 'nowrap' }}>
-                    <button
+                    <PortalGlassButton
+                      size="sm"
+                      variant="primary"
                       onClick={() => handleOpenVehicleModal('gv')}
-                      className={isAndroidApp ? 'btn-primary' : undefined}
-                      style={{ background: isAndroidApp ? 'var(--md-sys-color-primary-container)' : 'rgba(37, 99, 235, 0.12)', border: isAndroidApp ? 'none' : '1px solid rgba(37, 99, 235, 0.22)', padding: '7px 14px', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 700, color: isAndroidApp ? 'var(--md-sys-color-on-primary-container)' : 'var(--primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', transition: '0.2s' }}
                       title="車両登録"
                     >
-                      <Plus size={14} strokeWidth={2.5} /> 登録申請
-                    </button>
-                    <button
+                      <Plus size={14} strokeWidth={2.5} />
+                      <span>登録申請</span>
+                    </PortalGlassButton>
+                    <PortalGlassButton
+                      size="sm"
+                      variant="glass"
+                      icon={<ChevronRight size={14} />}
                       onClick={() => { triggerHaptic('light'); setView('garage'); }}
-                      className={isAndroidApp ? 'btn-secondary' : undefined}
-                      style={{ background: isAndroidApp ? 'var(--md-sys-color-secondary-container)' : 'var(--btn-secondary-bg)', border: isAndroidApp ? 'none' : '1px solid var(--border)', padding: '7px 14px', borderRadius: '999px', fontSize: '0.8rem', fontWeight: 700, color: isAndroidApp ? 'var(--md-sys-color-on-secondary-container)' : 'var(--text-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', transition: '0.2s' }}
-                      onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-main)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; }}
                     >
-                      詳細 <ChevronRight size={14} />
-                    </button>
+                      詳細
+                    </PortalGlassButton>
                   </div>
                 </div>
 
@@ -4647,19 +4596,23 @@ export default function App() {
                       街の動向・タイムライン
                     </h3>
                   </div>
-                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                    <button
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <PortalGlassButton
+                      size="sm"
+                      variant="primary"
                       onClick={() => { triggerHaptic('light'); setView('timeline'); setTimeout(() => setTriggerTimelineComposer('post'), 150); }}
-                      style={{ background: 'rgba(37, 99, 235, 0.10)', border: '1px solid rgba(37, 99, 235, 0.20)', color: 'var(--primary)', padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
                     >
-                      <Plus size={14} strokeWidth={2.5} /> 投稿する
-                    </button>
-                    <button
+                      <Plus size={14} strokeWidth={2.5} />
+                      <span>投稿する</span>
+                    </PortalGlassButton>
+                    <PortalGlassButton
+                      size="sm"
+                      variant="glass"
+                      icon={<ChevronRight size={14} />}
                       onClick={() => { triggerHaptic('light'); setView('timeline'); }}
-                      style={{ background: 'none', border: 'none', color: 'var(--secondary)', fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }}
                     >
-                      すべて見る <ChevronRight size={15} />
-                    </button>
+                      すべて見る
+                    </PortalGlassButton>
                   </div>
                 </div>
 
@@ -5290,1309 +5243,824 @@ export default function App() {
         />
       )}
 
-      {showAddModal && (
-        <div style={{ 
-          position: 'fixed', 
-          inset: 0, 
-          background: 'var(--modal-overlay, rgba(10,12,16,0.85))', 
-          WebkitBackdropFilter: isBackSwiping ? `blur(${6 * (1 - backProgress)}px)` : 'blur(6px)',
-          backdropFilter: isBackSwiping ? `blur(${6 * (1 - backProgress)}px)` : 'blur(6px)', 
-          opacity: isBackSwiping ? 1 - backProgress : 1,
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'center', 
-          zIndex: 10000, 
-          isolation: 'isolate',
-          WebkitTransform: 'translateZ(0)',
-          transform: 'translateZ(0)',
-          padding: 'calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left))',
-          transition: isBackSwiping ? 'none' : 'opacity 0.3s ease, backdrop-filter 0.3s ease'
-        }}>
-          <div 
-            className="glass card liquid-glass-strong animate-fade" 
-            style={{ 
-              width: '100%', 
-              maxWidth: '680px', 
-              padding: isMobile ? '20px' : '40px', 
-              borderRadius: '24px', 
-              maxHeight: '90vh', 
-              overflowY: 'auto',
-              transform: isBackSwiping ? `scale(${1 - backProgress * 0.08}) translate3d(0, ${backProgress * 20}px, 0)` : 'none',
-              opacity: isBackSwiping ? 1 - backProgress : 1,
-              transition: isBackSwiping ? 'none' : 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease'
-            }}
-          >
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
-              <div>
-                <h2 style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0 }}>{editingVehicleId ? '車両情報の修正' : '新規車両の登録'}</h2>
-                <p style={{ color: 'var(--text-muted)', margin: '4px 0 0', fontSize: '0.9rem' }}>必要な情報を入力してください。</p>
-              </div>
-              {!editingVehicleId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('light');
-                    if (!currentUser.roblox_username) { 
-                      alert("ユーザー名を設定してください"); 
-                      setShowAddModal(false);
-                      setView('profile'); 
-                      return; 
-                    }
-                    setShowBetaAutoFillModal(true);
-                  }}
-                  className="btn btn-secondary"
-                  style={{
-                    padding: '8px 14px',
-                    borderRadius: '10px',
-                    border: '1px dashed var(--primary)',
-                    color: 'var(--primary)',
-                    background: 'rgba(37, 99, 235, 0.08)',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  ✨ 画像から自動入力 (Beta)
-                </button>
-              )}
-            </div>
-            <div style={{ padding: '16px', background: 'rgba(255,177,66,0.1)', borderRadius: '12px', borderLeft: '4px solid #ffb142', marginBottom: isMobile ? '16px' : '32px' }}>
-
-              <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', color: '#ffb142', fontSize: '0.95rem' }}>
-                ⚠️ 車両選定の基準（公式ルールより）
-              </strong>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-main)', lineHeight: 1.6, margin: 0 }}>
-                「この車は、アメリカの田舎町のスーパーの駐車場に停まっていて違和感がないか？」を基準に選定してください。<br/>
-                <span style={{ color: 'var(--text-muted)' }}>※スーパーカーや競技車両、過度なカスタムなど、基準に適合しないと運営が判断した場合、登録取り消しをお願いする場合があります。</span>
-              </p>
-            </div>
-            <form onSubmit={handleSubmitVehicle} style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '16px' : '20px' }}>
-              {/* ゲーム選択トグル (Gv / RC) */}
-              <div style={{ marginBottom: '8px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>対象ゲーム (Target Game)</label>
-                <div style={{ display: 'flex', gap: '8px', background: 'rgba(255,255,255,0.03)', padding: '4px', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFormData(prev => ({ ...prev, game_type: 'gv', maker: '', model: '' }));
-                      loadCatalog('gv');
-                      triggerHaptic('segment_tick');
-                    }}
-                    style={{
-                      flex: 1,
-                      padding: '10px 16px',
-                      borderRadius: '8px',
-                      border: 'none',
-                      background: formData.game_type === 'gv' ? 'rgba(37, 99, 235, 0.15)' : 'transparent',
-                      color: formData.game_type === 'gv' ? 'var(--primary)' : 'var(--text-muted)',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      boxShadow: formData.game_type === 'gv' ? '0 2px 8px rgba(37, 99, 235, 0.18)' : 'none'
-                    }}
-                  >
-                    🟢 Greenville (Gv)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFormData(prev => ({ ...prev, game_type: 'rc', maker: '', model: '' }));
-                      loadCatalog('rc');
-                      triggerHaptic('segment_tick');
-                    }}
-                    style={{
-                      flex: 1,
-                      padding: '10px 16px',
-                      borderRadius: '8px',
-                      border: 'none',
-                      background: formData.game_type === 'rc' ? 'rgba(0, 160, 204, 0.2)' : 'transparent',
-                      color: formData.game_type === 'rc' ? 'var(--secondary)' : 'var(--text-muted)',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      boxShadow: formData.game_type === 'rc' ? '0 2px 8px rgba(0, 160, 204, 0.15)' : 'none'
-                    }}
-                  >
-                    🔵 Rensselaer County (RC)
-                  </button>
-                </div>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? '12px' : '20px' }}>
-
-                 <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>Maker</label>
-                    <input type="text" list="maker-list" placeholder="例: Toyota" value={formData.maker} onChange={e => setFormData({...formData, maker: e.target.value, model: ''})} required className="glass" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-main)', fontSize: '1rem', background: 'var(--input-bg)' }} />
-                    <datalist id="maker-list">
-                      {Object.keys(carModels).map(maker => (
-                        <option key={maker} value={maker} />
-                      ))}
-                    </datalist>
-                 </div>
-                 <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>Model</label>
-                    <input type="text" list="model-list" placeholder="例: Camry" value={formData.model} onChange={e => setFormData({...formData, model: e.target.value})} required className="glass" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-main)', fontSize: '1rem', background: 'var(--input-bg)' }} />
-                    <datalist id="model-list">
-                      {(carModels[formData.maker] || []).map(model => (
-                         <option key={model} value={model} />
-                      ))}
-                    </datalist>
-                 </div>
-              </div>
-
-              {/* Wiki Image Preview */}
-              {(wikiLoading || wikiPreviewUrl) && (
-                <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1px solid var(--glass-border)', position: 'relative' }}>
-                  {wikiLoading && (
-                    <div style={{ height: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--input-bg)', color: 'var(--text-muted)', fontSize: '0.85rem', gap: '8px' }}>
-                      <RefreshCw size={16} className="animate-spin" /> Wikiから画像を取得中...
-                    </div>
-                  )}
-                  {!wikiLoading && wikiPreviewUrl && (
-                    <div style={{ position: 'relative' }}>
-                      <img src={wikiPreviewUrl} alt="Wiki preview" style={{ width: '100%', height: '180px', objectFit: 'contain', display: 'block', background: 'rgba(0,0,0,0.3)' }} />
-                      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '8px 12px', background: 'linear-gradient(transparent, rgba(0,0,0,0.7))', fontSize: '0.75rem', color: '#fff' }}>📖 {formData.game_type === 'rc' ? 'Rensselaer County' : 'Greenville'} Wiki より参照画像（登録にはご自身の画像をアップロードしてください）</div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: isMobile ? '12px' : '20px' }}>
-
-                 <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>Year</label>
-                    <input type="number" value={formData.year} onChange={e => setFormData({...formData, year: parseInt(e.target.value)})} required className="glass" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-main)', fontSize: '1rem', background: 'var(--input-bg)' }} />
-                 </div>
-                  <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>Trim / Grade</label>
-                    <input type="text" list="trim-list" placeholder="例: XSE" value={formData.trim} onChange={e => setFormData({...formData, trim: e.target.value})} className="glass" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-main)', fontSize: '1rem', background: 'var(--input-bg)' }} />
-                    <datalist id="trim-list">
-                      {wikiTrims.map(t => <option key={t} value={t} />)}
-                    </datalist>
-                 </div>
-                 <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>Color</label>
-                    <input type="text" list="color-list" placeholder="例: Black" value={formData.color} onChange={e => setFormData({...formData, color: e.target.value})} className="glass" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-main)', fontSize: '1rem', background: 'var(--input-bg)' }} />
-                    <datalist id="color-list">
-                      {wikiColors.map(c => <option key={c} value={c} />)}
-                    </datalist>
-                 </div>
-              </div>              <div>
-                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>License Plate Area</label>
-                 <input type="text" placeholder="例: WISCONSIN" value={formData.plate_region} onChange={e => setFormData({...formData, plate_region: e.target.value})} className="glass" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-main)', fontSize: '1rem', background: 'var(--input-bg)' }} />
-              </div>
-              
-              <div>
-                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>登録区分 (Registration Mode)</label>
-                 <div style={{ display: 'flex', gap: '8px', background: 'rgba(255,255,255,0.03)', padding: '4px', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                   <button
-                     type="button"
-                     onClick={() => setRegistrationMode('normal')}
-                     style={{
-                       flex: 1,
-                       padding: '10px 16px',
-                       borderRadius: '8px',
-                       border: 'none',
-                       background: registrationMode === 'normal' ? 'rgba(255, 177, 66, 0.2)' : 'transparent',
-                       color: registrationMode === 'normal' ? '#ffb142' : 'var(--text-muted)',
-                       fontWeight: 600,
-                       cursor: 'pointer',
-                       transition: 'all 0.2s ease',
-                       display: 'flex',
-                       alignItems: 'center',
-                       justifyContent: 'center',
-                       gap: '6px',
-                       boxShadow: registrationMode === 'normal' ? '0 2px 8px rgba(255, 177, 66, 0.15)' : 'none'
-                     }}
-                   >
-                     🚗 通常登録
-                   </button>
-                   <button
-                     type="button"
-                     onClick={() => setRegistrationMode('temp')}
-                     style={{
-                       flex: 1,
-                       padding: '10px 16px',
-                       borderRadius: '8px',
-                       border: 'none',
-                       background: registrationMode === 'temp' ? 'rgba(255, 177, 66, 0.2)' : 'transparent',
-                       color: registrationMode === 'temp' ? '#ffb142' : 'var(--text-muted)',
-                       fontWeight: 600,
-                       cursor: 'pointer',
-                       transition: 'all 0.2s ease',
-                       display: 'flex',
-                       alignItems: 'center',
-                       justifyContent: 'center',
-                       gap: '6px',
-                       boxShadow: registrationMode === 'temp' ? '0 2px 8px rgba(255, 177, 66, 0.15)' : 'none'
-                     }}
-                   >
-                     🅿️ 仮ナンバー登録
-                   </button>
-                 </div>
-              </div>
-              
-              <div>
-                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                   <label style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>License Plate Number *</label>
-                   {plateChecking && (
-                     <span style={{ fontSize: '16px', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                       <RefreshCw size={12} className="spin" /> 重複確認中...
-                     </span>
-                   )}
-                 </div>
-                 <input
-                   type="text"
-                   placeholder="例: ABC-1234"
-                   value={formData.plate}
-                   onChange={e => {
-                     setFormData({...formData, plate: e.target.value.toUpperCase()});
-                     if (plateDuplicateWarning) setPlateDuplicateWarning(null);
-                   }}
-                   required
-                   className="glass"
-                   style={{
-                     width: '100%',
-                     padding: '14px',
-                     borderRadius: '12px',
-                     border: plateDuplicateWarning ? '2px solid #ff4d4f' : '1px solid rgba(255,255,255,0.1)',
-                     boxShadow: plateDuplicateWarning ? '0 0 12px rgba(255, 77, 79, 0.25)' : 'none',
-                     color: 'var(--text-main)',
-                     fontSize: '1.2rem',
-                     fontFamily: 'monospace',
-                     fontWeight: 700,
-                     background: plateDuplicateWarning ? 'rgba(255, 77, 79, 0.08)' : 'var(--input-bg)',
-                     transition: 'all 0.2s ease'
-                   }}
-                 />
-                 {plateDuplicateWarning && (
-                   <div style={{
-                     marginTop: '8px',
-                     padding: '10px 14px',
-                     borderRadius: '10px',
-                     background: 'rgba(255, 77, 79, 0.15)',
-                     border: '1px solid rgba(255, 77, 79, 0.4)',
-                     color: '#ff7875',
-                     fontSize: '0.85rem',
-                     fontWeight: 600,
-                     display: 'flex',
-                     alignItems: 'center',
-                     gap: '8px'
-                   }}>
-                     <AlertTriangle size={18} style={{ flexShrink: 0 }} />
-                     <span>既にこの車両は登録されています！別のナンバーを入力してください。</span>
-                   </div>
-                 )}
-              </div>
-
-              <div>
-                 <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                   Vehicle Images (最大4枚)
-                 </label>
-                 <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '8px', alignItems: 'center' }}>
-                   {parseImages(formData.image_data).map((imgUrl, i) => (
-                     <div key={i} style={{ width: '120px', height: '120px', flexShrink: 0, borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', position: 'relative', overflow: 'hidden' }}>
-                       <img src={getImageUrl(imgUrl)} alt={`preview ${i}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                       <button type="button" onClick={() => handleRemoveImage(i)} style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(0,0,0,0.6)', color: 'var(--text-main)', border: 'none', borderRadius: '50%', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>&times;</button>
-                     </div>
-                   ))}
-                   {parseImages(formData.image_data).length < 4 && (
-                     <div style={{ width: '120px', height: '120px', flexShrink: 0, borderRadius: '12px', border: '2px dashed rgba(255,255,255,0.2)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative', background: 'var(--input-bg)' }}>
-                       <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.75rem' }}><ImageIcon size={24} style={{ margin: '0 auto 4px' }}/>追加 ({parseImages(formData.image_data).length}/4)</div>
-                       {isNative ? (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const existing = parseImages(formData.image_data);
-                              const remaining = 4 - existing.length;
-                              if (remaining <= 0) return;
-                              setIsLoading(true);
-                              try {
-                                const base64Images = await pickImagesNative(remaining);
-                                if (base64Images.length > 0) {
-                                  const combined = [...existing, ...base64Images];
-                                  setFormData({ ...formData, image_data: JSON.stringify(combined) });
-                                }
-                              } catch (err) {
-                                console.error("Native pick images failed:", err);
-                              } finally {
-                                setIsLoading(false);
-                              }
-                            }}
-                            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 'none', background: 'transparent' }}
-                          />
-                        ) : (
-                          <input type="file" multiple accept="image/*" onChange={handleImageUpload} style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} />
-                        )}
-                     </div>
-                   )}
-                 </div>
-
-
-
-              </div>
-
-
-              <div style={{ display: 'flex', gap: '16px', marginTop: '24px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="btn btn-secondary"
-                  style={{ flex: 1, padding: '16px', fontSize: '1rem', borderRadius: '12px' }}
-                  disabled={vehicleSubmitting}
-                >
-                  キャンセル
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={vehicleSubmitting || !!plateDuplicateWarning || plateChecking}
-                  style={{
-                    flex: 2,
-                    padding: '16px',
-                    fontSize: '1rem',
-                    borderRadius: '12px',
-                    fontWeight: 'bold',
-                    cursor: (vehicleSubmitting || !!plateDuplicateWarning || plateChecking) ? 'not-allowed' : 'pointer',
-                    opacity: (vehicleSubmitting || !!plateDuplicateWarning || plateChecking) ? 0.6 : 1,
-                    background: plateDuplicateWarning ? '#ff4d4f' : undefined,
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  {vehicleSubmitting
-                    ? '送信中...'
-                    : plateDuplicateWarning
-                    ? '🚫 重複のため申請できません'
-                    : (editingVehicleId ? '変更を保存する' : '申請を送信する')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {showTrailerModal && (
-        <div style={{ 
-          position: 'fixed', 
-          inset: 0, 
-          background: 'var(--modal-overlay, rgba(10,12,16,0.85))', 
-          WebkitBackdropFilter: isBackSwiping ? `blur(${6 * (1 - backProgress)}px)` : 'blur(6px)',
-          backdropFilter: isBackSwiping ? `blur(${6 * (1 - backProgress)}px)` : 'blur(6px)', 
-          opacity: isBackSwiping ? 1 - backProgress : 1,
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'center', 
-          zIndex: 10000, 
-          isolation: 'isolate',
-          WebkitTransform: 'translateZ(0)',
-          transform: 'translateZ(0)',
-          padding: 'calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left))',
-          overflowY: 'auto',
-          transition: isBackSwiping ? 'none' : 'opacity 0.3s ease, backdrop-filter 0.3s ease'
-        }}>
-          <div 
-            className="glass card liquid-glass-strong animate-fade" 
-            style={{ 
-              width: '100%', 
-              maxWidth: '560px', 
-              padding: isMobile ? '20px' : '40px', 
-              borderRadius: '24px',
-              transform: isBackSwiping ? `scale(${1 - backProgress * 0.08}) translate3d(0, ${backProgress * 20}px, 0)` : 'none',
-              opacity: isBackSwiping ? 1 - backProgress : 1,
-              transition: isBackSwiping ? 'none' : 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease'
-            }}
-          >
-
-            <h2 style={{ fontSize: '1.8rem', fontWeight: 700, marginBottom: '4px' }}>🚛 トレーラーを追加</h2>
-            <p style={{ color: 'var(--text-muted)', marginBottom: '28px', fontSize: '0.9rem' }}>被牽引車（トレーラー）の登録申請を行います。</p>
-            <form onSubmit={handleSubmitTrailer} style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '16px' : '20px' }}>
-              {/* ゲーム選択トグル (Gv / RC) */}
-              <div style={{ marginBottom: '8px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>対象ゲーム (Target Game)</label>
-                <div style={{ display: 'flex', gap: '8px', background: 'rgba(255,255,255,0.03)', padding: '4px', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTrailerFormData(prev => ({ ...prev, game_type: 'gv' }));
-                      triggerHaptic('segment_tick');
-                    }}
-                    style={{
-                      flex: 1,
-                      padding: '10px 16px',
-                      borderRadius: '8px',
-                      border: 'none',
-                      background: trailerFormData.game_type === 'gv' ? 'rgba(37, 99, 235, 0.15)' : 'transparent',
-                      color: trailerFormData.game_type === 'gv' ? 'var(--primary)' : 'var(--text-muted)',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      boxShadow: trailerFormData.game_type === 'gv' ? '0 2px 8px rgba(37, 99, 235, 0.18)' : 'none'
-                    }}
-                  >
-                    🟢 Greenville (Gv)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTrailerFormData(prev => ({ ...prev, game_type: 'rc' }));
-                      triggerHaptic('segment_tick');
-                    }}
-                    style={{
-                      flex: 1,
-                      padding: '10px 16px',
-                      borderRadius: '8px',
-                      border: 'none',
-                      background: trailerFormData.game_type === 'rc' ? 'rgba(0, 160, 204, 0.2)' : 'transparent',
-                      color: trailerFormData.game_type === 'rc' ? 'var(--secondary)' : 'var(--text-muted)',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      boxShadow: trailerFormData.game_type === 'rc' ? '0 2px 8px rgba(0, 160, 204, 0.15)' : 'none'
-                    }}
-                  >
-                    🔵 Rensselaer County (RC)
-                  </button>
-                </div>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? '12px' : '16px' }}>
-
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>Model（トレーラー名） *</label>
-                  <div style={{ position: 'relative' }}>
-                    <div 
-                      onClick={() => setShowModelDropdown(!showModelDropdown)}
-                      className="glass" 
-                      style={{ 
-                        width: '100%', 
-                        padding: '14px', 
-                        borderRadius: '12px', 
-                        border: '1px solid rgba(255,255,255,0.1)', 
-                        color: trailerFormData.model ? 'var(--text-main)' : 'var(--text-muted)', 
-                        fontSize: '1rem', 
-                        background: 'var(--input-bg)',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                      }}
-                    >
-                      {trailerFormData.model ? `Durable ${trailerFormData.model}` : '-- 選択 --'}
-                      <ChevronDown size={18} style={{ transform: showModelDropdown ? 'rotate(180deg)' : 'none', transition: '0.3s' }} />
-                    </div>
-
-                    {showModelDropdown && (
-                      <div className="glass animate-fade" style={{ 
-                        position: 'absolute', 
-                        top: 'calc(100% + 8px)', 
-                        left: 0, 
-                        right: 0, 
-                        background: 'var(--glass-bg)', 
-                        backdropFilter: 'blur(16px)',
-                        borderRadius: '16px', 
-                        border: '1px solid var(--primary)', 
-                        boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
-                        zIndex: 1100, 
-                        maxHeight: '300px', 
-                        overflowY: 'auto',
-                        padding: '8px'
-                      }}>
-                        {[
-                          "4' x 6' Enclosed Box Trailer",
-                          "6' x 8' Trailer",
-                          "8' x 24' Car Transporter",
-                          "12' x 6' Off-Road Trailer",
-                          "15' x 8' Tear Drop Camper",
-                          "16' x 6' Enclosed Box Trailer",
-                          "16' X 8' Car Transporter",
-                          "16' x 8' Camper",
-                          "20' x 8' Dual Axle Camper",
-                          "Boat Trailer",
-                          "Sign Message Trailer"
-                        ].map(m => (
-                          <div 
-                            key={m}
-                            onClick={() => {
-                              setTrailerFormData({...trailerFormData, model: m, maker: 'Durable'});
-                              setShowModelDropdown(false);
-                            }}
-                            style={{
-                              padding: '12px 16px',
-                              borderRadius: '8px',
-                              cursor: 'pointer',
-                              color: 'var(--text-main)',
-                              fontSize: '0.95rem',
-                              transition: '0.2s',
-                              background: trailerFormData.model === m ? 'var(--primary-glow)' : 'transparent',
-                              border: trailerFormData.model === m ? '1px solid var(--primary)' : '1px solid transparent',
-                              marginBottom: '4px'
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = 'var(--btn-secondary-hover)';
-                              e.currentTarget.style.transform = 'translateX(4px)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = trailerFormData.model === m ? 'var(--primary-glow)' : 'transparent';
-                              e.currentTarget.style.transform = 'none';
-                            }}
-                          >
-                            Durable {m}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>Maker（メーカー）</label>
-                  <input type="text" value={trailerFormData.maker} readOnly className="glass" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', color: 'var(--text-muted)', fontSize: '1rem', background: 'var(--input-bg)', cursor: 'default' }} />
-                </div>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>Trailer Type（種別）</label>
-                  <div style={{ position: 'relative' }}>
-                    <div 
-                      onClick={() => setShowTypeDropdown(!showTypeDropdown)}
-                      className="glass" 
-                      style={{ 
-                        width: '100%', 
-                        padding: '14px', 
-                        borderRadius: '12px', 
-                        border: '1px solid rgba(255,255,255,0.1)', 
-                        color: trailerFormData.trailer_type ? 'var(--text-main)' : 'var(--text-muted)', 
-                        fontSize: '1rem', 
-                        background: 'var(--input-bg)',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                      }}
-                    >
-                      {trailerFormData.trailer_type || '-- 選択 --'}
-                      <ChevronDown size={18} style={{ transform: showTypeDropdown ? 'rotate(180deg)' : 'none', transition: '0.3s' }} />
-                    </div>
-
-                    {showTypeDropdown && (
-                      <div className="glass animate-fade" style={{ 
-                        position: 'absolute', 
-                        top: 'calc(100% + 8px)', 
-                        left: 0, 
-                        right: 0, 
-                        background: 'var(--glass-bg)', 
-                        backdropFilter: 'blur(16px)',
-                        borderRadius: '16px', 
-                        border: '1px solid var(--primary)', 
-                        boxShadow: '0 10px 40px rgba(0,0,0,0.15)',
-                        zIndex: 1100, 
-                        maxHeight: '300px', 
-                        overflowY: 'auto',
-                        padding: '8px'
-                      }}>
-                        {[
-                          { val: "Flatbed", label: "Flatbed（平台）" },
-                          { val: "Box", label: "Box（ボックス）" },
-                          { val: "Enclosed", label: "Enclosed（密閉型）" },
-                          { val: "Car Hauler", label: "Car Hauler（車両運搬）" },
-                          { val: "Livestock", label: "Livestock（家畜）" },
-                          { val: "Dump", label: "Dump（ダンプ）" },
-                          { val: "Utility", label: "Utility（汎用）" },
-                          { val: "Other", label: "Other（その他）" }
-                        ].map(t => (
-                          <div 
-                            key={t.val}
-                            onClick={() => {
-                              setTrailerFormData({...trailerFormData, trailer_type: t.val});
-                              setShowTypeDropdown(false);
-                            }}
-                            style={{
-                              padding: '12px 16px',
-                              borderRadius: '8px',
-                              cursor: 'pointer',
-                              color: 'var(--text-main)',
-                              fontSize: '0.95rem',
-                              transition: '0.2s',
-                              background: trailerFormData.trailer_type === t.val ? 'var(--primary-glow)' : 'transparent',
-                              border: trailerFormData.trailer_type === t.val ? '1px solid var(--primary)' : '1px solid transparent',
-                              marginBottom: '4px'
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = 'var(--btn-secondary-hover)';
-                              e.currentTarget.style.transform = 'translateX(4px)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = trailerFormData.trailer_type === t.val ? 'var(--primary-glow)' : 'transparent';
-                              e.currentTarget.style.transform = 'none';
-                            }}
-                          >
-                            {t.label}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>Color</label>
-                  <input type="text" placeholder="例: Black" value={trailerFormData.color} onChange={e => setTrailerFormData({...trailerFormData, color: e.target.value})} className="glass" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-main)', fontSize: '1rem', background: 'var(--input-bg)' }} />
-                </div>
-              </div>
-              <div>
-                <label style={{ display: 'block', marginBottom: '8px', fontSize: '16px', color: 'var(--text-muted)' }}>License Plate Area *</label>
-                <input type="text" placeholder="例: WISCONSIN" value={trailerFormData.plate_region} onChange={e => setTrailerFormData({...trailerFormData, plate_region: e.target.value.toUpperCase()})} required className="glass" style={{ width: '100%', padding: '14px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--text-main)', fontSize: '1rem', background: 'var(--input-bg)' }} />
-              </div>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <label style={{ fontSize: '16px', color: 'var(--text-muted)' }}>License Plate Number *</label>
-                  {trailerPlateChecking && (
-                    <span style={{ fontSize: '16px', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <RefreshCw size={12} className="spin" /> 重複確認中...
-                    </span>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  placeholder="例: TRL-1234"
-                  value={trailerFormData.plate}
-                  onChange={e => {
-                    setTrailerFormData({...trailerFormData, plate: e.target.value.toUpperCase()});
-                    if (trailerPlateDuplicateWarning) setTrailerPlateDuplicateWarning(null);
-                  }}
-                  required
-                  className="glass"
-                  style={{
-                    width: '100%',
-                    padding: '14px',
-                    borderRadius: '12px',
-                    border: trailerPlateDuplicateWarning ? '2px solid #ff4d4f' : '1px solid rgba(255,255,255,0.1)',
-                    boxShadow: trailerPlateDuplicateWarning ? '0 0 12px rgba(255, 77, 79, 0.25)' : 'none',
-                    color: 'var(--text-main)',
-                    fontSize: '1.2rem',
-                    fontFamily: 'monospace',
-                    fontWeight: 700,
-                    background: trailerPlateDuplicateWarning ? 'rgba(255, 77, 79, 0.08)' : 'var(--input-bg)',
-                    transition: 'all 0.2s ease'
-                  }}
-                />
-                {trailerPlateDuplicateWarning && (
-                  <div style={{
-                    marginTop: '8px',
-                    padding: '10px 14px',
-                    borderRadius: '10px',
-                    background: 'rgba(255, 77, 79, 0.15)',
-                    border: '1px solid rgba(255, 77, 79, 0.4)',
-                    color: '#ff7875',
-                    fontSize: '0.85rem',
-                    fontWeight: 600,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px'
-                  }}>
-                    <AlertTriangle size={18} style={{ flexShrink: 0 }} />
-                    <span>既にこの車両は登録されています！別のナンバーを入力してください。</span>
-                  </div>
-                )}
-              </div>
-              <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowTrailerModal(false)}
-                  className="btn btn-secondary"
-                  style={{ flex: 1, padding: '16px', borderRadius: '12px' }}
-                  disabled={trailerSubmitting}
-                >
-                  キャンセル
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  style={{
-                    flex: 2,
-                    padding: '16px',
-                    borderRadius: '12px',
-                    fontWeight: 'bold',
-                    fontSize: '1rem',
-                    cursor: (trailerSubmitting || !!trailerPlateDuplicateWarning || trailerPlateChecking) ? 'not-allowed' : 'pointer',
-                    opacity: (trailerSubmitting || !!trailerPlateDuplicateWarning || trailerPlateChecking) ? 0.6 : 1,
-                    background: trailerPlateDuplicateWarning ? '#ff4d4f' : undefined,
-                    transition: 'all 0.2s ease'
-                  }}
-                  disabled={trailerSubmitting || !!trailerPlateDuplicateWarning || trailerPlateChecking}
-                >
-                  {trailerSubmitting
-                    ? '送信中...'
-                    : trailerPlateDuplicateWarning
-                    ? '🚫 重複のため申請できません'
-                    : '🚛 登録申請を送信'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {showBetaAutoFillModal && (
-        <div style={{ 
-          position: 'fixed', 
-          inset: 0, 
-          background: 'var(--modal-overlay, rgba(10,12,16,0.85))', 
-          WebkitBackdropFilter: isBackSwiping ? `blur(${6 * (1 - backProgress)}px)` : 'blur(6px)',
-          backdropFilter: isBackSwiping ? `blur(${6 * (1 - backProgress)}px)` : 'blur(6px)', 
-          opacity: isBackSwiping ? 1 - backProgress : 1,
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'center', 
-          zIndex: 10000, 
-          isolation: 'isolate',
-          WebkitTransform: 'translateZ(0)',
-          transform: 'translateZ(0)',
-          padding: 'calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left))',
-          transition: isBackSwiping ? 'none' : 'opacity 0.3s ease, backdrop-filter 0.3s ease'
-        }}>
-          <div 
-            className="glass card liquid-glass-strong animate-fade" 
-            style={{ 
-              width: '100%', 
-              maxWidth: isMobile ? 'calc(100% - 32px)' : '480px', 
-              padding: isMobile ? '24px 20px' : '36px', 
-              borderRadius: isMobile ? '20px' : '24px', 
-              textAlign: 'center',
-              position: 'relative',
-              margin: 'auto 16px',
-              transform: isBackSwiping ? `scale(${1 - backProgress * 0.08}) translate3d(0, ${backProgress * 20}px, 0)` : 'none',
-              opacity: isBackSwiping ? 1 - backProgress : 1,
-              transition: isBackSwiping ? 'none' : 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease'
-            }}
-          >
-            {/* Top Close (X) button for easy one-tap dismissal on mobile */}
-            <button
-              onClick={() => {
-                triggerHaptic('light');
-                setShowBetaAutoFillModal(false);
-              }}
-              style={{
-                position: 'absolute',
-                top: isMobile ? '16px' : '20px',
-                right: isMobile ? '16px' : '20px',
-                background: 'rgba(255,255,255,0.06)',
-                border: 'none',
-                borderRadius: '50%',
-                width: '32px',
-                height: '32px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--text-muted)',
-                cursor: 'pointer'
-              }}
+      <PortalGlassModal
+        open={showAddModal}
+        onOpenChange={(open) => {
+          if (!open && !vehicleSubmitting) setShowAddModal(false);
+        }}
+        title={editingVehicleId ? '車両情報の修正' : '新規車両の登録'}
+        description="必要な情報を入力してください。"
+        maxWidthClass="!w-[min(42rem,calc(100%-1.5rem))]"
+        footer={
+          <>
+            <PortalGlassButton
+              variant="quiet"
+              size="lg"
+              onClick={() => setShowAddModal(false)}
+              disabled={vehicleSubmitting}
+              className="flex-1"
             >
-              <X size={18} />
-            </button>
-
-            <h2 style={{ fontSize: isMobile ? '1.35rem' : '1.7rem', fontWeight: 800, marginBottom: '6px' }}>✨ 自動入力 (Beta)</h2>
-            <p style={{ color: 'var(--text-muted)', marginBottom: isMobile ? '20px' : '28px', fontSize: isMobile ? '0.82rem' : '0.9rem', lineHeight: 1.5 }}>
-              {formData.game_type === 'rc' 
-                ? 'Rensselaer County内のスマホ詳細画面スクショから、' 
-                : 'Greenville内のスマホ車両画面スクショから、'}
-              <br />
-              情報を読み取って自動入力します。
-            </p>
-
-            {ocrLoading ? (
-              <div style={{ padding: '20px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-                <div style={{ position: 'relative', width: '70px', height: '70px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div style={{ position: 'absolute', inset: 0, border: '4px solid rgba(255,255,255,0.05)', borderRadius: '50%' }} />
-                  <div style={{ position: 'absolute', inset: 0, border: '4px solid transparent', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1.5s linear infinite' }} />
-                  <RefreshCw size={26} className="animate-spin" style={{ color: 'var(--primary)', opacity: 0.8 }} />
-                </div>
-                <div style={{ width: '100%', textAlign: 'left' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '0.85rem' }}>
-                    <span style={{ color: 'var(--text-main)', fontWeight: 600 }}>{ocrStatus || '処理を開始しています...'}</span>
-                    <span style={{ color: 'var(--primary)', fontWeight: 'bold' }}>{Math.round(ocrProgress * 100)}%</span>
-                  </div>
-                  <div className="ocr-progress-container">
-                    <div className="ocr-progress-bar" style={{ width: `${ocrProgress * 100}%` }} />
-                  </div>
-                </div>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>解析には数秒から数十秒かかる場合があります。しばらくお待ちください。</p>
-              </div>
-            ) : (
-              <div style={{ 
-                border: '2px dashed var(--primary)', 
-                borderRadius: '16px', 
-                padding: isMobile ? '28px 16px' : '36px 20px', 
-                position: 'relative', 
-                background: isMobile ? 'rgba(37, 99, 235, 0.04)' : 'var(--input-bg)', 
-                display: 'flex', 
-                flexDirection: 'column', 
-                alignItems: 'center', 
-                gap: '10px',
-                cursor: 'pointer'
-              }}>
-                <div style={{
-                  width: isMobile ? '52px' : '60px',
-                  height: isMobile ? '52px' : '60px',
-                  borderRadius: '50%',
-                  background: 'rgba(0, 193, 102, 0.12)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--primary)'
-                }}>
-                  <ImageIcon size={isMobile ? 28 : 34} />
-                </div>
-                <div style={{ color: 'var(--text-main)', fontWeight: 800, fontSize: isMobile ? '1.02rem' : '1.12rem' }}>
-                  {isMobile ? 'ここをタップして画像を選択' : 'ここをクリックして画像を選択'}
-                </div>
-                <div style={{ fontSize: isMobile ? '0.8rem' : '0.84rem', color: 'var(--text-muted)' }}>
-                  {isMobile ? '📸 カメラ撮影 または アルバムから選択' : 'または、スクショ画像をペースト (Ctrl+V) も可能です。'}
-                </div>
-                {isNative ? (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      triggerHaptic('medium');
-                      try {
-                        const files = await pickImageFilesNative(1);
-                        if (files.length > 0) {
-                          handleAutoFillFromImage(files[0]);
-                        }
-                      } catch (err) {
-                        console.error("Native OCR pick failed:", err);
-                      }
-                    }}
-                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 'none', background: 'transparent' }}
-                  />
-                ) : (
-                  <input 
-                    type="file" 
-                    accept="image/jpeg, image/png, image/webp, image/*" 
-                    onChange={(e) => {
-                      triggerHaptic('medium');
-                      handleOCRFileSelect(e);
-                    }} 
-                    style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} 
-                  />
-                )}
-              </div>
-            )}
-
-            <div style={{ marginTop: isMobile ? '20px' : '28px' }}>
-              <button 
-                className="btn btn-secondary" 
+              キャンセル
+            </PortalGlassButton>
+            <PortalGlassButton
+              type="submit"
+              form="add-vehicle-form"
+              variant={plateDuplicateWarning ? 'danger' : 'primary'}
+              size="lg"
+              disabled={vehicleSubmitting || !!plateDuplicateWarning || plateChecking}
+              className="flex-[2]"
+            >
+              {vehicleSubmitting
+                ? '送信中...'
+                : plateDuplicateWarning
+                ? '🚫 重複のため申請できません'
+                : (editingVehicleId ? '変更を保存する' : '申請を送信する')}
+            </PortalGlassButton>
+          </>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {!editingVehicleId && (
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <PortalGlassButton
+                size="sm"
+                variant="glass"
                 onClick={() => {
                   triggerHaptic('light');
-                  setShowBetaAutoFillModal(false);
-                }} 
-                disabled={ocrLoading}
-                style={{ width: '100%', padding: isMobile ? '13px' : '15px', fontSize: '0.95rem', borderRadius: '12px' }}
-              >
-                キャンセル
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {rejectModal.isOpen && (
-        <div style={{ 
-          position: 'fixed', 
-          inset: 0, 
-          background: 'var(--modal-overlay, rgba(10,12,16,0.85))', 
-          WebkitBackdropFilter: isBackSwiping ? `blur(${6 * (1 - backProgress)}px)` : 'blur(6px)',
-          backdropFilter: isBackSwiping ? `blur(${6 * (1 - backProgress)}px)` : 'blur(6px)', 
-          opacity: isBackSwiping ? 1 - backProgress : 1,
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'center', 
-          zIndex: 10100, 
-          isolation: 'isolate',
-          WebkitTransform: 'translateZ(0)',
-          transform: 'translateZ(0)',
-          padding: 'calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left))',
-          transition: isBackSwiping ? 'none' : 'opacity 0.3s ease, backdrop-filter 0.3s ease'
-        }}>
-          <div 
-            className="glass card liquid-glass-strong animate-fade" 
-            style={{ 
-              width: '100%', 
-              maxWidth: '520px', 
-              padding: '28px', 
-              borderRadius: '24px', 
-              display: 'flex', 
-              flexDirection: 'column', 
-              gap: '20px',
-              transform: isBackSwiping ? `scale(${1 - backProgress * 0.08}) translate3d(0, ${backProgress * 20}px, 0)` : 'none',
-              opacity: isBackSwiping ? 1 - backProgress : 1,
-              transition: isBackSwiping ? 'none' : 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ fontSize: '1.4rem', fontWeight: 700, color: rejectModal.type === 'vehicle_warning' ? '#FFA114' : 'var(--error)' }}>
-                {rejectModal.type === 'vehicle_warning' ? '⚠️ 非推奨承認の理由選択' : '❌ 申請却下の理由選択'}
-              </h3>
-              <button onClick={() => setRejectModal(prev => ({ ...prev, isOpen: false }))} style={{ background: 'rgba(255,255,255,0.05)', border: 'none', color: 'var(--text-main)', cursor: 'pointer', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <X size={18} />
-              </button>
-            </div>
-
-            <div>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>クイック選択テンプレート</label>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto', paddingRight: '4px' }}>
-                {(rejectModal.type === 'vehicle' ? VEHICLE_REJECT_TEMPLATES : rejectModal.type === 'citizen' ? CITIZEN_REJECT_TEMPLATES : VEHICLE_WARNING_TEMPLATES).map((tpl, i) => (
-                  <button 
-                    key={i} 
-                    type="button"
-                    onClick={() => setRejectModal(prev => ({ ...prev, reason: tpl }))}
-                    className="btn btn-secondary"
-                    style={{ 
-                      padding: '10px 12px', 
-                      fontSize: '0.85rem', 
-                      textAlign: 'left', 
-                      justifyContent: 'flex-start',
-                      background: rejectModal.reason === tpl ? 'rgba(0, 255, 136, 0.15)' : 'var(--btn-secondary-bg)',
-                      border: rejectModal.reason === tpl ? '1px solid var(--primary)' : '1px solid var(--glass-border)',
-                      borderRadius: '8px',
-                      whiteSpace: 'normal',
-                      lineHeight: '1.4',
-                      color: 'var(--text-main)'
-                    }}
-                  >
-                    {tpl}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <label style={{ fontSize: '16px', color: 'var(--text-muted)', fontWeight: 600 }}>
-                理由の直接入力・微調整 {rejectModal.type === 'vehicle_warning' && <span style={{ color: 'var(--error)' }}>（必須）</span>}
-              </label>
-              <textarea 
-                value={rejectModal.reason}
-                onChange={e => setRejectModal(prev => ({ ...prev, reason: e.target.value }))}
-                placeholder="理由を具体的に入力してください..."
-                className="glass"
-                style={{ 
-                  width: '100%', 
-                  height: '100px', 
-                  padding: '12px', 
-                  borderRadius: '12px', 
-                  border: '1px solid var(--glass-border)', 
-                  background: 'var(--input-bg)',
-                  color: 'var(--text-main)', 
-                  fontSize: '16px',
-                  resize: 'none',
-                  outline: 'none'
+                  if (!currentUser.roblox_username) {
+                    alert('ユーザー名を設定してください');
+                    setShowAddModal(false);
+                    setView('profile');
+                    return;
+                  }
+                  setShowBetaAutoFillModal(true);
                 }}
+              >
+                ✨ 画像から自動入力 (Beta)
+              </PortalGlassButton>
+            </div>
+          )}
+
+          <div style={{ padding: '14px 16px', background: 'rgba(255,177,66,0.1)', borderRadius: '14px', borderLeft: '4px solid #ffb142' }}>
+            <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px', color: '#ffb142', fontSize: '0.9rem' }}>
+              ⚠️ 車両選定の基準（公式ルールより）
+            </strong>
+            <p style={{ fontSize: '0.82rem', color: 'var(--text-main)', lineHeight: 1.55, margin: 0 }}>
+              「この車は、アメリカの田舎町のスーパーの駐車場に停まっていて違和感がないか？」を基準に選定してください。<br/>
+              <span style={{ color: 'var(--text-muted)' }}>※スーパーカーや競技車両、過度なカスタムなど、基準に適合しないと運営が判断した場合、登録取り消しをお願いする場合があります。</span>
+            </p>
+          </div>
+
+          <form id="add-vehicle-form" onSubmit={handleSubmitVehicle} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>対象ゲーム (Target Game)</label>
+              <PortalGlassTabs
+                aria-label="対象ゲーム"
+                value={formData.game_type}
+                onValueChange={(next) => {
+                  setFormData(prev => ({ ...prev, game_type: next as 'gv' | 'rc', maker: '', model: '' }));
+                  loadCatalog(next as 'gv' | 'rc');
+                  triggerHaptic('segment_tick');
+                }}
+                options={[
+                  { value: 'gv', label: '🟢 Greenville (Gv)' },
+                  { value: 'rc', label: '🔵 Rensselaer County (RC)' },
+                ]}
+                className="w-full [&_button]:flex-1"
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '12px', marginTop: '4px' }}>
-              <button 
-                type="button" 
-                onClick={() => setRejectModal(prev => ({ ...prev, isOpen: false }))} 
-                className="btn btn-secondary" 
-                style={{ flex: 1, padding: '12px', borderRadius: '12px', fontSize: '0.95rem', fontWeight: 600, justifyContent: 'center' }}
-              >
-                キャンセル
-              </button>
-              <button 
-                type="button" 
-                onClick={async () => {
-                  if (rejectModal.type === 'vehicle_warning' && !rejectModal.reason.trim()) {
-                    alert("非推奨理由は必須です");
-                    return;
-                  }
-                  const { type, targetId, reason } = rejectModal;
-                  setRejectModal(prev => ({ ...prev, isOpen: false }));
-                  if (type === 'vehicle') {
-                    await handleUpdateStatus(targetId!, 'rejected', undefined, reason);
-                  } else if (type === 'vehicle_warning') {
-                    await handleUpdateStatus(targetId!, 'approved_warning', undefined, reason);
-                  } else if (type === 'citizen') {
-                    await handleReviewApplication(targetId!, 'rejected', reason);
-                  }
-                }} 
-                className="btn btn-primary" 
-                style={{ 
-                  flex: 1, 
-                  padding: '12px', 
-                  borderRadius: '12px', 
-                  fontSize: '0.95rem', 
-                  fontWeight: 600, 
-                  justifyContent: 'center',
-                  background: rejectModal.type === 'vehicle_warning' ? '#FFA114' : 'var(--error)',
-                  color: '#fff',
-                  border: 'none',
-                  boxShadow: rejectModal.type === 'vehicle_warning' ? '0 4px 12px rgba(255,161,20,0.3)' : '0 4px 12px rgba(255,71,87,0.3)'
-                }}
-              >
-                確定する
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {updateState.isOpen && (
-        <div style={{ 
-          position: 'fixed', 
-          inset: 0, 
-          background: 'var(--modal-overlay, rgba(10,12,16,0.85))', 
-          WebkitBackdropFilter: isBackSwiping ? `blur(${16 * (1 - backProgress)}px)` : 'blur(16px)',
-          backdropFilter: isBackSwiping ? `blur(${16 * (1 - backProgress)}px)` : 'blur(16px)', 
-          opacity: isBackSwiping ? 1 - backProgress : 1,
-          display: 'flex', 
-          alignItems: 'center', 
-          justifyContent: 'center', 
-          zIndex: 10200, 
-          isolation: 'isolate',
-          WebkitTransform: 'translateZ(0)',
-          transform: 'translateZ(0)',
-          padding: '24px',
-          transition: isBackSwiping ? 'none' : 'opacity 0.3s ease, backdrop-filter 0.3s ease'
-        }}>
-          <div 
-            className="glass card liquid-glass-strong animate-fade" 
-            style={{ 
-              width: '100%', 
-              maxWidth: '480px', 
-              padding: '32px', 
-              borderRadius: '24px', 
-              display: 'flex', 
-              flexDirection: 'column', 
-              gap: '24px', 
-              background: 'var(--panel-bg)', 
-              border: '1px solid var(--glass-border)', 
-              boxShadow: '0 20px 50px rgba(0,0,0,0.3)',
-              transform: isBackSwiping ? `scale(${1 - backProgress * 0.08}) translate3d(0, ${backProgress * 20}px, 0)` : 'none',
-              opacity: isBackSwiping ? 1 - backProgress : 1,
-              transition: isBackSwiping ? 'none' : 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease'
-            }}
-          >
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '56px', height: '56px', background: 'rgba(0,193,102,0.15)', borderRadius: '16px', marginBottom: '16px' }}>
-                <RefreshCw size={28} className={updateState.status === 'downloading' ? 'animate-spin' : ''} style={{ color: 'var(--primary)' }} />
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '14px' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>Maker</label>
+                <PortalGlassInput
+                  type="text"
+                  list="maker-list"
+                  placeholder="例: Toyota"
+                  value={formData.maker}
+                  onChange={e => setFormData({ ...formData, maker: e.target.value, model: '' })}
+                  required
+                  className="w-full"
+                />
+                <datalist id="maker-list">
+                  {Object.keys(carModels).map(maker => (
+                    <option key={maker} value={maker} />
+                  ))}
+                </datalist>
               </div>
-              <h3 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-main)', margin: '0 0 8px 0' }}>新しいバージョンが利用可能です</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: 0 }}>最新バージョン v{updateState.latestVersion} がリリースされました。</p>
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>Model</label>
+                <PortalGlassInput
+                  type="text"
+                  list="model-list"
+                  placeholder="例: Camry"
+                  value={formData.model}
+                  onChange={e => setFormData({ ...formData, model: e.target.value })}
+                  required
+                  className="w-full"
+                />
+                <datalist id="model-list">
+                  {(carModels[formData.maker] || []).map(model => (
+                    <option key={model} value={model} />
+                  ))}
+                </datalist>
+              </div>
             </div>
 
-            {updateState.notes && (
-              <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--glass-border)', borderRadius: '12px', padding: '16px', maxHeight: '120px', overflowY: 'auto' }}>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '6px' }}>更新内容:</div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-main)', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{updateState.notes}</div>
+            {(wikiLoading || wikiPreviewUrl) && (
+              <div style={{ borderRadius: '14px', overflow: 'hidden', border: '1px solid var(--glass-border)', position: 'relative' }}>
+                {wikiLoading && (
+                  <div style={{ height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--input-bg)', color: 'var(--text-muted)', fontSize: '0.85rem', gap: '8px' }}>
+                    <RefreshCw size={16} className="animate-spin" /> Wikiから画像を取得中...
+                  </div>
+                )}
+                {!wikiLoading && wikiPreviewUrl && (
+                  <div style={{ position: 'relative' }}>
+                    <img src={wikiPreviewUrl} alt="Wiki preview" style={{ width: '100%', height: '170px', objectFit: 'contain', display: 'block', background: 'rgba(0,0,0,0.3)' }} />
+                    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, padding: '8px 12px', background: 'linear-gradient(transparent, rgba(0,0,0,0.72))', fontSize: '0.75rem', color: '#fff' }}>
+                      📖 {formData.game_type === 'rc' ? 'Rensselaer County' : 'Greenville'} Wiki より参照画像（登録にはご自身の画像をアップロードしてください）
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
-            {updateState.status === 'downloading' ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                  <span>アップデートファイルをダウンロード中...</span>
-                  <span style={{ fontWeight: 'bold', color: 'var(--primary)' }}>{updateState.downloadProgress}%</span>
-                </div>
-                <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden' }}>
-                  <div style={{ width: `${updateState.downloadProgress}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, #00ff88 100%)', borderRadius: '4px', transition: 'width 0.1s ease-out' }} />
-                </div>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: '12px' }}>
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>Year</label>
+                <PortalGlassInput
+                  type="number"
+                  value={String(formData.year)}
+                  onChange={e => setFormData({ ...formData, year: parseInt(e.target.value) })}
+                  required
+                  clearable={false}
+                  className="w-full"
+                />
               </div>
-            ) : updateState.status === 'error' ? (
-              <div style={{ padding: '16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', borderRadius: '12px', color: '#ef4444', fontSize: '0.85rem', lineHeight: 1.5 }}>
-                ダウンロード中にエラーが発生しました。<br />
-                詳細: {updateState.errorMsg || '不明な通信エラー'}
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>Trim / Grade</label>
+                <PortalGlassInput
+                  type="text"
+                  list="trim-list"
+                  placeholder="例: XSE"
+                  value={formData.trim}
+                  onChange={e => setFormData({ ...formData, trim: e.target.value })}
+                  className="w-full"
+                />
+                <datalist id="trim-list">
+                  {wikiTrims.map(t => <option key={t} value={t} />)}
+                </datalist>
               </div>
-            ) : updateState.status === 'success' ? (
-              <div style={{ padding: '16px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: '12px', color: '#10b981', fontSize: '0.85rem', lineHeight: 1.5, textAlign: 'center' }}>
-                {typeof window !== 'undefined' && !!(window as any).electronAPI?.isDesktop
-                  ? <>ダウンロードが完了しました！<br />自動でアプリを再起動して最新バージョンを適用します...</>
-                  : 'ダウンロードが完了しました！インストーラーが起動します。'}
+              <div>
+                <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>Color</label>
+                <PortalGlassInput
+                  type="text"
+                  list="color-list"
+                  placeholder="例: Black"
+                  value={formData.color}
+                  onChange={e => setFormData({ ...formData, color: e.target.value })}
+                  className="w-full"
+                />
+                <datalist id="color-list">
+                  {wikiColors.map(c => <option key={c} value={c} />)}
+                </datalist>
               </div>
-            ) : updateState.status === 'background_started' ? (
-              <div style={{ padding: '16px', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.2)', borderRadius: '12px', color: '#10b981', fontSize: '0.85rem', lineHeight: 1.5, textAlign: 'center' }}>
-                バックグラウンドでダウンロードを開始しました。<br />通知領域で進捗を確認できます。
-              </div>
-            ) : null}
+            </div>
 
-            <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
-              {updateState.status !== 'downloading' && updateState.status !== 'success' && updateState.status !== 'background_started' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUpdateState(prev => ({ ...prev, isOpen: false }));
-                    triggerHaptic('light');
-                  }}
-                  className="btn btn-secondary"
-                  style={{ flex: 1, padding: '14px', borderRadius: '12px', fontSize: '0.95rem', fontWeight: 600, justifyContent: 'center' }}
-                >
-                  今はしない
-                </button>
-              )}
-              {updateState.status !== 'success' && updateState.status !== 'background_started' && (
-                <button
-                  type="button"
-                  disabled={updateState.status === 'downloading'}
-                  onClick={handlePerformUpdate}
-                  className="btn btn-primary"
-                  style={{ flex: 1.5, padding: '14px', borderRadius: '12px', fontSize: '0.95rem', fontWeight: 600, justifyContent: 'center', opacity: updateState.status === 'downloading' ? 0.7 : 1 }}
-                >
-                  {updateState.status === 'downloading' ? 'ダウンロード中...' : updateState.status === 'error' ? '再試行する' : '今すぐ更新する'}
-                </button>
-              )}
-              {updateState.status === 'background_started' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUpdateState(prev => ({ ...prev, isOpen: false }));
-                    triggerHaptic('light');
-                  }}
-                  className="btn btn-primary"
-                  style={{ flex: 1, padding: '14px', borderRadius: '12px', fontSize: '0.95rem', fontWeight: 600, justifyContent: 'center' }}
-                >
-                  閉じる
-                </button>
+            <div>
+              <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>License Plate Area</label>
+              <PortalGlassInput
+                type="text"
+                placeholder="例: WISCONSIN"
+                value={formData.plate_region}
+                onChange={e => setFormData({ ...formData, plate_region: e.target.value })}
+                className="w-full"
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>登録区分 (Registration Mode)</label>
+              <PortalGlassTabs
+                aria-label="登録区分"
+                value={registrationMode}
+                onValueChange={(next) => setRegistrationMode(next as 'normal' | 'temp')}
+                options={[
+                  { value: 'normal', label: '🚗 通常登録' },
+                  { value: 'temp', label: '🅿️ 仮ナンバー登録' },
+                ]}
+                className="w-full [&_button]:flex-1"
+              />
+            </div>
+
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                <label style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>License Plate Number *</label>
+                {plateChecking && (
+                  <span style={{ fontSize: '0.8rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <RefreshCw size={12} className="spin" /> 重複確認中...
+                  </span>
+                )}
+              </div>
+              <PortalGlassInput
+                type="text"
+                placeholder="例: ABC-1234"
+                value={formData.plate}
+                onChange={e => {
+                  setFormData({ ...formData, plate: e.target.value.toUpperCase() });
+                  if (plateDuplicateWarning) setPlateDuplicateWarning(null);
+                }}
+                required
+                className="w-full"
+                inputClassName="font-mono font-bold tracking-wider uppercase"
+              />
+              {plateDuplicateWarning && (
+                <div style={{
+                  marginTop: '8px',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  background: 'rgba(255, 77, 79, 0.15)',
+                  border: '1px solid rgba(255, 77, 79, 0.4)',
+                  color: '#ff7875',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}>
+                  <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                  <span>既にこの車両は登録されています！別のナンバーを入力してください。</span>
+                </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
 
-      {/* ====== Info / Notice Modal (update status, errors) ====== */}
-      {infoModal.isOpen && (
-        <div
-          style={{ position: 'fixed', inset: 0, background: 'var(--modal-overlay, rgba(10,12,16,0.85))', WebkitBackdropFilter: 'blur(20px)', backdropFilter: 'blur(20px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10300, isolation: 'isolate', WebkitTransform: 'translateZ(0)', transform: 'translateZ(0)', padding: '24px' }}
-          onClick={() => { setInfoModal(prev => ({ ...prev, isOpen: false })); triggerHaptic('light'); }}
-        >
-          <div
-            className="glass card liquid-glass-strong animate-fade"
-            style={{ width: '100%', maxWidth: '360px', padding: '32px 28px', borderRadius: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', background: 'var(--panel-bg)', border: '1px solid var(--glass-border)', boxShadow: '0 24px 60px rgba(0,0,0,0.4)', textAlign: 'center' }}
-            onClick={e => e.stopPropagation()}
+            <div>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                Vehicle Images (最大4枚)
+              </label>
+              <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '6px', alignItems: 'center' }}>
+                {parseImages(formData.image_data).map((imgUrl, i) => (
+                  <div key={i} style={{ width: '110px', height: '110px', flexShrink: 0, borderRadius: '14px', border: '1px solid rgba(255,255,255,0.12)', position: 'relative', overflow: 'hidden' }}>
+                    <img src={getImageUrl(imgUrl)} alt={`preview ${i}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <button type="button" onClick={() => handleRemoveImage(i)} style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(0,0,0,0.65)', color: '#fff', border: 'none', borderRadius: '50%', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>&times;</button>
+                  </div>
+                ))}
+                {parseImages(formData.image_data).length < 4 && (
+                  <div style={{ width: '110px', height: '110px', flexShrink: 0, borderRadius: '14px', border: '2px dashed rgba(128,128,128,0.35)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', position: 'relative', background: 'rgba(255,255,255,0.03)' }}>
+                    <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.75rem' }}><ImageIcon size={22} style={{ margin: '0 auto 4px' }} />追加 ({parseImages(formData.image_data).length}/4)</div>
+                    {isNative ? (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const existing = parseImages(formData.image_data);
+                          const remaining = 4 - existing.length;
+                          if (remaining <= 0) return;
+                          setIsLoading(true);
+                          try {
+                            const base64Images = await pickImagesNative(remaining);
+                            if (base64Images.length > 0) {
+                              const combined = [...existing, ...base64Images];
+                              setFormData({ ...formData, image_data: JSON.stringify(combined) });
+                            }
+                          } catch (err) {
+                            console.error('Native pick images failed:', err);
+                          } finally {
+                            setIsLoading(false);
+                          }
+                        }}
+                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 'none', background: 'transparent' }}
+                      />
+                    ) : (
+                      <input type="file" multiple accept="image/*" onChange={handleImageUpload} style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} />
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </form>
+        </div>
+      </PortalGlassModal>
+
+      <PortalGlassModal
+        open={showTrailerModal}
+        onOpenChange={(open) => {
+          if (!open && !trailerSubmitting) setShowTrailerModal(false);
+        }}
+        title="🚛 トレーラーを追加"
+        description="被牽引車（トレーラー）の登録申請を行います。"
+        maxWidthClass="!w-[min(36rem,calc(100%-1.5rem))]"
+        footer={
+          <>
+            <PortalGlassButton
+              variant="quiet"
+              size="lg"
+              onClick={() => setShowTrailerModal(false)}
+              disabled={trailerSubmitting}
+              className="flex-1"
+            >
+              キャンセル
+            </PortalGlassButton>
+            <PortalGlassButton
+              type="submit"
+              form="add-trailer-form"
+              variant={trailerPlateDuplicateWarning ? 'danger' : 'primary'}
+              size="lg"
+              disabled={trailerSubmitting || !!trailerPlateDuplicateWarning || trailerPlateChecking}
+              className="flex-[2]"
+            >
+              {trailerSubmitting
+                ? '送信中...'
+                : trailerPlateDuplicateWarning
+                ? '🚫 重複のため申請できません'
+                : '🚛 登録申請を送信'}
+            </PortalGlassButton>
+          </>
+        }
+      >
+        <form id="add-trailer-form" onSubmit={handleSubmitTrailer} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div>
+            <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>対象ゲーム (Target Game)</label>
+            <PortalGlassTabs
+              aria-label="対象ゲーム"
+              value={trailerFormData.game_type}
+              onValueChange={(next) => {
+                setTrailerFormData(prev => ({ ...prev, game_type: next as 'gv' | 'rc' }));
+                triggerHaptic('segment_tick');
+              }}
+              options={[
+                { value: 'gv', label: '🟢 Greenville (Gv)' },
+                { value: 'rc', label: '🔵 Rensselaer County (RC)' },
+              ]}
+              className="w-full [&_button]:flex-1"
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '12px' }}>
+            <PortalGlassSelect
+              label="Model（トレーラー名） *"
+              placeholder="-- 選択 --"
+              value={trailerFormData.model || null}
+              onValueChange={(val) => {
+                if (val) setTrailerFormData({ ...trailerFormData, model: val, maker: 'Durable' });
+              }}
+              className="!w-full"
+              options={[
+                "4' x 6' Enclosed Box Trailer",
+                "6' x 8' Trailer",
+                "8' x 24' Car Transporter",
+                "12' x 6' Off-Road Trailer",
+                "15' x 8' Tear Drop Camper",
+                "16' x 6' Enclosed Box Trailer",
+                "16' X 8' Car Transporter",
+                "16' x 8' Camper",
+                "20' x 8' Dual Axle Camper",
+                "Boat Trailer",
+                "Sign Message Trailer",
+              ].map((m) => ({ value: m, label: `Durable ${m}` }))}
+            />
+            <div>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>Maker（メーカー）</label>
+              <PortalGlassInput type="text" value={trailerFormData.maker} readOnly clearable={false} className="w-full opacity-75" />
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '12px' }}>
+            <PortalGlassSelect
+              label="Trailer Type（種別）"
+              placeholder="-- 選択 --"
+              value={trailerFormData.trailer_type || null}
+              onValueChange={(val) => {
+                if (val) setTrailerFormData({ ...trailerFormData, trailer_type: val });
+              }}
+              className="!w-full"
+              options={[
+                { value: 'Flatbed', label: 'Flatbed（平台）' },
+                { value: 'Box', label: 'Box（ボックス）' },
+                { value: 'Enclosed', label: 'Enclosed（密閉型）' },
+                { value: 'Car Hauler', label: 'Car Hauler（車両運搬）' },
+                { value: 'Livestock', label: 'Livestock（家畜）' },
+                { value: 'Dump', label: 'Dump（ダンプ）' },
+                { value: 'Utility', label: 'Utility（汎用）' },
+                { value: 'Other', label: 'Other（その他）' },
+              ]}
+            />
+            <div>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>Color</label>
+              <PortalGlassInput
+                type="text"
+                placeholder="例: Black"
+                value={trailerFormData.color}
+                onChange={e => setTrailerFormData({ ...trailerFormData, color: e.target.value })}
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', marginBottom: '6px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>License Plate Area *</label>
+            <PortalGlassInput
+              type="text"
+              placeholder="例: WISCONSIN"
+              value={trailerFormData.plate_region}
+              onChange={e => setTrailerFormData({ ...trailerFormData, plate_region: e.target.value.toUpperCase() })}
+              required
+              className="w-full"
+            />
+          </div>
+
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <label style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>License Plate Number *</label>
+              {trailerPlateChecking && (
+                <span style={{ fontSize: '0.8rem', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <RefreshCw size={12} className="spin" /> 重複確認中...
+                </span>
+              )}
+            </div>
+            <PortalGlassInput
+              type="text"
+              placeholder="例: TRL-1234"
+              value={trailerFormData.plate}
+              onChange={e => {
+                setTrailerFormData({ ...trailerFormData, plate: e.target.value.toUpperCase() });
+                if (trailerPlateDuplicateWarning) setTrailerPlateDuplicateWarning(null);
+              }}
+              required
+              className="w-full"
+              inputClassName="font-mono font-bold tracking-wider uppercase"
+            />
+            {trailerPlateDuplicateWarning && (
+              <div style={{
+                marginTop: '8px',
+                padding: '10px 14px',
+                borderRadius: '12px',
+                background: 'rgba(255, 77, 79, 0.15)',
+                border: '1px solid rgba(255, 77, 79, 0.4)',
+                color: '#ff7875',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}>
+                <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                <span>既にこの車両は登録されています！別のナンバーを入力してください。</span>
+              </div>
+            )}
+          </div>
+        </form>
+      </PortalGlassModal>
+
+      <PortalGlassModal
+        open={showBetaAutoFillModal}
+        onOpenChange={(open) => {
+          if (!open && !ocrLoading) {
+            triggerHaptic('light');
+            setShowBetaAutoFillModal(false);
+          }
+        }}
+        title="✨ 自動入力 (Beta)"
+        description={
+          formData.game_type === 'rc'
+            ? 'Rensselaer County内のスマホ詳細画面スクショから情報を読み取って自動入力します。'
+            : 'Greenville内のスマホ車両画面スクショから情報を読み取って自動入力します。'
+        }
+        maxWidthClass="!w-[min(30rem,calc(100%-1.5rem))]"
+        footer={
+          <PortalGlassButton
+            variant="quiet"
+            size="lg"
+            disabled={ocrLoading}
+            onClick={() => {
+              triggerHaptic('light');
+              setShowBetaAutoFillModal(false);
+            }}
+            className="w-full"
           >
-            {/* Icon */}
+            キャンセル
+          </PortalGlassButton>
+        }
+      >
+        {ocrLoading ? (
+          <div style={{ padding: '16px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+            <div style={{ position: 'relative', width: '64px', height: '64px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <RefreshCw size={32} className="animate-spin" style={{ color: 'var(--primary)' }} />
+            </div>
+            <div style={{ width: '100%', textAlign: 'left' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '0.85rem' }}>
+                <span style={{ color: 'var(--text-main)', fontWeight: 600 }}>{ocrStatus || '処理を開始しています...'}</span>
+                <span className="portal-tabular" style={{ color: 'var(--primary)', fontWeight: 'bold' }}>{Math.round(ocrProgress * 100)}%</span>
+              </div>
+              <div className="ocr-progress-container">
+                <div className="ocr-progress-bar" style={{ width: `${ocrProgress * 100}%` }} />
+              </div>
+            </div>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.78rem', margin: 0 }}>解析には数秒から数十秒かかる場合があります。しばらくお待ちください。</p>
+          </div>
+        ) : (
+          <div style={{
+            border: '2px dashed var(--primary)',
+            borderRadius: '18px',
+            padding: '28px 16px',
+            position: 'relative',
+            background: 'rgba(37, 99, 235, 0.05)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '10px',
+            cursor: 'pointer',
+            textAlign: 'center'
+          }}>
             <div style={{
+              width: '54px',
+              height: '54px',
+              borderRadius: '50%',
+              background: 'rgba(0, 122, 255, 0.14)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              flexShrink: 0
+              color: 'var(--primary)'
             }}>
-              {infoModal.type === 'success' ? (
-                <CheckCircle2 size={64} style={{ color: 'var(--success)' }} />
-              ) : infoModal.type === 'error' ? (
-                <XCircle size={64} style={{ color: 'var(--error)' }} />
-              ) : (
-                <Info size={64} style={{ color: 'var(--text-muted)' }} />
-              )}
+              <ImageIcon size={28} />
             </div>
-
-            {/* Title */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <h3 style={{
-                fontSize: '1.25rem', fontWeight: 700, margin: 0,
-                color: infoModal.type === 'success' ? 'var(--primary)' : infoModal.type === 'error' ? 'var(--error)' : 'var(--secondary)'
-              }}>{infoModal.title}</h3>
-              <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
-                {infoModal.message}
-              </p>
+            <div style={{ color: 'var(--text-main)', fontWeight: 800, fontSize: '1rem' }}>
+              {isMobile ? 'ここをタップして画像を選択' : 'ここをクリックして画像を選択'}
             </div>
-
-            {/* Close button */}
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => { setInfoModal(prev => ({ ...prev, isOpen: false })); triggerHaptic('light'); }}
-              style={{ width: '100%', padding: '14px', borderRadius: '14px', fontSize: '1rem', fontWeight: 700, justifyContent: 'center', marginTop: '4px',
-                background: infoModal.type === 'success'
-                  ? 'var(--primary)'
-                  : infoModal.type === 'error'
-                    ? 'linear-gradient(135deg, var(--error) 0%, #cc2233 100%)'
-                    : 'linear-gradient(135deg, var(--secondary) 0%, #0099bb 100%)',
-                boxShadow: infoModal.type === 'success' ? '0 4px 16px rgba(0,255,136,0.3)' : infoModal.type === 'error' ? '0 4px 16px rgba(255,71,87,0.3)' : '0 4px 16px rgba(0,212,255,0.3)',
-                border: 'none', color: '#fff'
-              }}
-            >
-              OK
-            </button>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              {isMobile ? '📸 カメラ撮影 または アルバムから選択' : 'または、スクショ画像をペースト (Ctrl+V) も可能です。'}
+            </div>
+            {isNative ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  triggerHaptic('medium');
+                  try {
+                    const files = await pickImageFilesNative(1);
+                    if (files.length > 0) {
+                      handleAutoFillFromImage(files[0]);
+                    }
+                  } catch (err) {
+                    console.error('Native OCR pick failed:', err);
+                  }
+                }}
+                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 'none', background: 'transparent' }}
+              />
+            ) : (
+              <input
+                type="file"
+                accept="image/jpeg, image/png, image/webp, image/*"
+                onChange={(e) => {
+                  triggerHaptic('medium');
+                  handleOCRFileSelect(e);
+                }}
+                style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+              />
+            )}
           </div>
-        </div>
-      )}
-      {/* ====== Wiki Sync Loading Overlay ====== */}
-      {wikiSyncProgress !== null && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'var(--modal-overlay, rgba(10,12,16,0.85))',
-            backdropFilter: 'blur(20px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 4000,
-            padding: '24px'
-          }}
-        >
-          <div
-            className="glass card liquid-glass-strong animate-fade"
-            style={{
-              width: '100%',
-              maxWidth: '400px',
-              padding: '40px 32px',
-              borderRadius: '24px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: '24px',
-              background: 'var(--panel-bg)',
-              border: '1px solid var(--glass-border)',
-              boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
-              textAlign: 'center'
-            }}
-          >
-            <div style={{ color: 'var(--primary)' }}>
-              <RefreshCw size={56} className="animate-spin" />
+        )}
+      </PortalGlassModal>
+
+      <PortalGlassModal
+        open={rejectModal.isOpen}
+        onOpenChange={(open) => {
+          if (!open) setRejectModal(prev => ({ ...prev, isOpen: false }));
+        }}
+        title={rejectModal.type === 'vehicle_warning' ? '⚠️ 非推奨承認の理由選択' : '❌ 申請却下の理由選択'}
+        maxWidthClass="!w-[min(32rem,calc(100%-1.5rem))]"
+        footer={
+          <>
+            <PortalGlassButton
+              variant="quiet"
+              size="lg"
+              onClick={() => setRejectModal(prev => ({ ...prev, isOpen: false }))}
+              className="flex-1"
+            >
+              キャンセル
+            </PortalGlassButton>
+            <PortalGlassActionButton
+              variant="primary"
+              onAction={async () => {
+                if (rejectModal.type === 'vehicle_warning' && !rejectModal.reason.trim()) {
+                  alert('非推奨理由は必須です');
+                  return;
+                }
+                const { type, targetId, reason } = rejectModal;
+                setRejectModal(prev => ({ ...prev, isOpen: false }));
+                if (type === 'vehicle') {
+                  await handleUpdateStatus(targetId!, 'rejected', undefined, reason);
+                } else if (type === 'vehicle_warning') {
+                  await handleUpdateStatus(targetId!, 'approved_warning', undefined, reason);
+                } else if (type === 'citizen') {
+                  await handleReviewApplication(targetId!, 'rejected', reason);
+                }
+              }}
+              className={`flex-[1.5] ${rejectModal.type === 'vehicle_warning' ? '!bg-amber-500' : '!bg-red-600'}`}
+            >
+              確定する
+            </PortalGlassActionButton>
+          </>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div>
+            <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>クイック選択テンプレート</label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto', paddingRight: '4px' }}>
+              {(rejectModal.type === 'vehicle' ? VEHICLE_REJECT_TEMPLATES : rejectModal.type === 'citizen' ? CITIZEN_REJECT_TEMPLATES : VEHICLE_WARNING_TEMPLATES).map((tpl, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setRejectModal(prev => ({ ...prev, reason: tpl }))}
+                  style={{
+                    padding: '10px 12px',
+                    fontSize: '0.85rem',
+                    textAlign: 'left',
+                    background: rejectModal.reason === tpl ? 'rgba(0, 122, 255, 0.16)' : 'rgba(128,128,128,0.08)',
+                    border: rejectModal.reason === tpl ? '1px solid var(--primary)' : '1px solid var(--glass-border)',
+                    borderRadius: '12px',
+                    lineHeight: '1.4',
+                    color: 'var(--text-main)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {tpl}
+                </button>
+              ))}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <h3 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>
-                Wiki カタログ同期中
-              </h3>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.6 }}>
-                Wikiから最新の車両・トリム・カラーデータを自動抽出しています。これには数十秒かかる場合があります。ブラウザを閉じずにお待ちください。
-              </p>
-            </div>
-            <div
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+              理由の直接入力・微調整 {rejectModal.type === 'vehicle_warning' && <span style={{ color: 'var(--error)' }}>（必須）</span>}
+            </label>
+            <textarea
+              value={rejectModal.reason}
+              onChange={e => setRejectModal(prev => ({ ...prev, reason: e.target.value }))}
+              placeholder="理由を具体的に入力してください..."
               style={{
                 width: '100%',
-                padding: '16px',
-                background: 'rgba(255,255,255,0.03)',
-                borderRadius: '12px',
+                height: '100px',
+                padding: '12px',
+                borderRadius: '14px',
                 border: '1px solid var(--glass-border)',
-                fontSize: '0.9rem',
-                color: 'var(--primary)',
-                fontWeight: 600,
-                wordBreak: 'break-all'
+                background: 'var(--input-bg)',
+                color: 'var(--text-main)',
+                fontSize: '16px',
+                resize: 'none',
+                outline: 'none'
               }}
-            >
-              {wikiSyncProgress}
-            </div>
+            />
           </div>
         </div>
-      )}
+      </PortalGlassModal>
+
+      <PortalGlassModal
+        open={updateState.isOpen}
+        onOpenChange={(open) => {
+          if (!open && updateState.status !== 'downloading') {
+            setUpdateState(prev => ({ ...prev, isOpen: false }));
+          }
+        }}
+        icon={<RefreshCw size={24} className={updateState.status === 'downloading' ? 'animate-spin text-[var(--primary)]' : 'text-[var(--primary)]'} />}
+        title="新しいバージョンが利用可能です"
+        description={`最新バージョン v${updateState.latestVersion} がリリースされました。`}
+        maxWidthClass="!w-[min(30rem,calc(100%-1.5rem))]"
+        footer={
+          <>
+            {updateState.status !== 'downloading' && updateState.status !== 'success' && updateState.status !== 'background_started' && (
+              <PortalGlassButton
+                variant="quiet"
+                size="lg"
+                onClick={() => {
+                  setUpdateState(prev => ({ ...prev, isOpen: false }));
+                  triggerHaptic('light');
+                }}
+                className="flex-1"
+              >
+                今はしない
+              </PortalGlassButton>
+            )}
+            {updateState.status !== 'success' && updateState.status !== 'background_started' && (
+              <PortalGlassButton
+                variant="primary"
+                size="lg"
+                disabled={updateState.status === 'downloading'}
+                onClick={handlePerformUpdate}
+                className="flex-[1.5]"
+              >
+                {updateState.status === 'downloading' ? 'ダウンロード中...' : updateState.status === 'error' ? '再試行する' : '今すぐ更新する'}
+              </PortalGlassButton>
+            )}
+            {updateState.status === 'background_started' && (
+              <PortalGlassButton
+                variant="primary"
+                size="lg"
+                onClick={() => {
+                  setUpdateState(prev => ({ ...prev, isOpen: false }));
+                  triggerHaptic('light');
+                }}
+                className="w-full"
+              >
+                閉じる
+              </PortalGlassButton>
+            )}
+          </>
+        }
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {updateState.notes && (
+            <div style={{ background: 'rgba(128,128,128,0.08)', border: '1px solid var(--glass-border)', borderRadius: '14px', padding: '14px', maxHeight: '140px', overflowY: 'auto' }}>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '6px' }}>更新内容:</div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-main)', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{updateState.notes}</div>
+            </div>
+          )}
+          {updateState.status === 'downloading' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                <span>アップデートファイルをダウンロード中...</span>
+                <span className="portal-tabular" style={{ fontWeight: 'bold', color: 'var(--primary)' }}>{updateState.downloadProgress}%</span>
+              </div>
+              <div style={{ width: '100%', height: '8px', background: 'rgba(128,128,128,0.16)', borderRadius: '4px', overflow: 'hidden' }}>
+                <div style={{ width: `${updateState.downloadProgress}%`, height: '100%', background: 'linear-gradient(90deg, var(--primary) 0%, #34d399 100%)', borderRadius: '4px', transition: 'width 0.1s ease-out' }} />
+              </div>
+            </div>
+          ) : updateState.status === 'error' ? (
+            <div style={{ padding: '14px', background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '12px', color: '#ef4444', fontSize: '0.85rem', lineHeight: 1.5 }}>
+              ダウンロード中にエラーが発生しました。<br />詳細: {updateState.errorMsg || '不明な通信エラー'}
+            </div>
+          ) : updateState.status === 'success' ? (
+            <div style={{ padding: '14px', background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.25)', borderRadius: '12px', color: '#10b981', fontSize: '0.85rem', lineHeight: 1.5, textAlign: 'center' }}>
+              {typeof window !== 'undefined' && !!(window as any).electronAPI?.isDesktop
+                ? <>ダウンロードが完了しました！<br />自動でアプリを再起動して最新バージョンを適用します...</>
+                : 'ダウンロードが完了しました！インストーラーが起動します。'}
+            </div>
+          ) : updateState.status === 'background_started' ? (
+            <div style={{ padding: '14px', background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.25)', borderRadius: '12px', color: '#10b981', fontSize: '0.85rem', lineHeight: 1.5, textAlign: 'center' }}>
+              バックグラウンドでダウンロードを開始しました。<br />通知領域で進捗を確認できます。
+            </div>
+          ) : null}
+        </div>
+      </PortalGlassModal>
+
+      <PortalGlassModal
+        open={infoModal.isOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setInfoModal(prev => ({ ...prev, isOpen: false }));
+            triggerHaptic('light');
+          }
+        }}
+        alert
+        maxWidthClass="!w-[min(22rem,calc(100%-1.5rem))]"
+        icon={
+          infoModal.type === 'success' ? (
+            <CheckCircle2 className="text-emerald-500" />
+          ) : infoModal.type === 'error' ? (
+            <XCircle className="text-red-500" />
+          ) : (
+            <Info className="text-[var(--primary)]" />
+          )
+        }
+        title={infoModal.title}
+        description={infoModal.message}
+        footer={
+          <PortalGlassButton
+            variant={infoModal.type === 'error' ? 'danger' : 'primary'}
+            size="lg"
+            onClick={() => {
+              setInfoModal(prev => ({ ...prev, isOpen: false }));
+              triggerHaptic('light');
+            }}
+            className="w-full"
+          >
+            OK
+          </PortalGlassButton>
+        }
+      >
+        <div className="h-0" />
+      </PortalGlassModal>
+
+      <PortalGlassModal
+        open={wikiSyncProgress !== null}
+        onOpenChange={() => {}}
+        alert
+        maxWidthClass="!w-[min(25rem,calc(100%-1.5rem))]"
+        icon={<RefreshCw className="animate-spin text-[var(--primary)]" />}
+        title="Wiki カタログ同期中"
+        description="Wikiから最新の車両・トリム・カラーデータを自動抽出しています。ブラウザを閉じずにお待ちください。"
+      >
+        <div style={{
+          width: '100%',
+          padding: '14px',
+          background: 'rgba(128,128,128,0.08)',
+          borderRadius: '12px',
+          border: '1px solid var(--glass-border)',
+          fontSize: '0.88rem',
+          color: 'var(--primary)',
+          fontWeight: 600,
+          wordBreak: 'break-all'
+        }}>
+          {wikiSyncProgress}
+        </div>
+      </PortalGlassModal>
 
       </div>
 
@@ -6738,87 +6206,7 @@ export default function App() {
         </>
       )}
 
-      {/* App-wide sliding glassmorphic Toast notification */}
-      {inAppToast && (
-        <div 
-          onClick={() => {
-            if (inAppToast.action) inAppToast.action();
-            setInAppToast(null);
-          }}
-          className="glass card"
-          style={{
-            position: 'fixed',
-            top: 'calc(16px + var(--safe-top))',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            width: 'calc(100% - 32px)',
-            maxWidth: '400px',
-            padding: '16px 20px',
-            background: 'rgba(10, 12, 16, 0.85)',
-            border: '1px solid var(--glass-border)',
-            borderLeft: inAppToast.type === 'success' ? '4px solid #2d6a4f' :
-                        inAppToast.type === 'warning' ? '4px solid #ffb142' :
-                        inAppToast.type === 'error' ? '4px solid #ff5252' :
-                        '4px solid #00d2fc',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-            borderRadius: '16px',
-            zIndex: 99999,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '14px',
-            cursor: 'pointer',
-            backdropFilter: 'blur(20px)',
-            animation: 'toastSlideDown 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards'
-          }}
-        >
-          <div style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '12px',
-            background: inAppToast.type === 'success' ? 'rgba(0,193,102,0.12)' :
-                        inAppToast.type === 'warning' ? 'rgba(255,177,66,0.12)' :
-                        inAppToast.type === 'error' ? 'rgba(255,82,82,0.12)' :
-                        'rgba(0,210,252,0.12)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: inAppToast.type === 'success' ? (theme === 'dark' ? '#4ade80' : '#2d6a4f') :
-                   inAppToast.type === 'warning' ? '#ffb142' :
-                   inAppToast.type === 'error' ? '#ff5252' :
-                   '#00d2fc',
-            flexShrink: 0
-          }}>
-            {inAppToast.type === 'success' ? <CheckCircle2 size={20} /> :
-             inAppToast.type === 'warning' ? <AlertTriangle size={20} /> :
-             inAppToast.type === 'error' ? <XCircle size={20} /> :
-             <Info size={20} />}
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{inAppToast.title}</div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>{inAppToast.desc}</div>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: inAppToast.type === 'success' ? (theme === 'dark' ? '#4ade80' : '#2d6a4f') :
-                                                      inAppToast.type === 'warning' ? '#ffb142' :
-                                                      inAppToast.type === 'error' ? '#ff5252' :
-                                                      '#00d2fc', fontWeight: 700, flexShrink: 0 }}>
-            {inAppToast.action ? '表示' : '閉じる'}
-          </div>
-        </div>
-      )}
-
-      {/* Global CSS animations style block for sliding toast */}
-      <style>{`
-        @keyframes toastSlideDown {
-          0% {
-            transform: translate(-50%, -100px);
-            opacity: 0;
-          }
-          100% {
-            transform: translate(-50%, 0);
-            opacity: 1;
-          }
-        }
-      `}</style>
+      {/* Toast notifications are now rendered globally via PortalGlassToasterBridge (GlassToaster) */}
 
       {/* Back Gesture Debug Overlay */}
       {isBackSwiping && (
