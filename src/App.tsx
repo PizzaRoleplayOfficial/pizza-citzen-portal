@@ -4348,7 +4348,7 @@ export default function App() {
               <SpotlightGlareCard
                 variant="citizen-id"
                 enableTilt={!isMobile && !isAndroidApp}
-                className="glass bento-cell-id liquid-glass-strong"
+                className="glass bento-cell-id"
                 style={{
                   borderRadius: '24px',
                   display: 'flex',
