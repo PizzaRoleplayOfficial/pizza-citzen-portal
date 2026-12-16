@@ -467,8 +467,8 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
               handleSelect(next);
             }
           }}
-          highlightClassName="bg-[#0a84ff]/28 dark:bg-[#0a84ff]/34"
-          className="!grid !w-full !grid-cols-4 !gap-0 !rounded-full !bg-transparent !p-0 [&_button]:!border-0 [&_button]:!h-11 [&_button]:!flex-col [&_button]:!gap-0.5 [&_button]:!px-1 [&_button]:!text-[10px] [&_button]:!leading-none"
+          highlightClassName="ag-dock-tabs-highlight"
+          className="ag-dock-tabs !grid !w-full !grid-cols-4 !gap-0 !rounded-full !bg-transparent !p-0 [&_button]:!bg-transparent [&_button]:!border-0 [&_button]:!shadow-none [&_button]:!h-11 [&_button]:!flex-col [&_button]:!gap-0.5 [&_button]:!px-1 [&_button]:!text-[10px] [&_button]:!leading-none"
           options={[
             { value: 'home', label: 'ホーム', icon: renderIcon('home', Home) },
             { value: 'garage', label: 'ガレージ', icon: renderIcon('garage', Car) },

@@ -3519,6 +3519,74 @@ body.is-desktop .desktop-titlebar * {
   box-shadow: 0 2px 6px rgba(37, 99, 235, 0.45);
 }
 
+.ag-dock-tabs [role="radio"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: rgba(226, 232, 240, 0.72) !important;
+}
+
+.ag-dock-tabs [role="radio"]:hover {
+  color: rgba(248, 250, 252, 0.92) !important;
+}
+
+.ag-dock-tabs [role="radio"][aria-checked="true"] {
+  color: #60a5fa !important;
+}
+
+.ag-dock-tabs[data-glass-traveling] [role="radio"][aria-checked="true"] {
+  color: rgba(226, 232, 240, 0.72) !important;
+}
+
+:root[data-theme='light'] .ag-dock-tabs [role="radio"] {
+  color: rgba(15, 23, 42, 0.56) !important;
+}
+
+:root[data-theme='light'] .ag-dock-tabs [role="radio"]:hover {
+  color: rgba(15, 23, 42, 0.85) !important;
+}
+
+:root[data-theme='light'] .ag-dock-tabs [role="radio"][aria-checked="true"] {
+  color: #007aff !important;
+}
+
+:root[data-theme='light'] .ag-dock-tabs[data-glass-traveling] [role="radio"][aria-checked="true"] {
+  color: rgba(15, 23, 42, 0.56) !important;
+}
+
+/* Neutral clear glass capsule highlight for seamless GlassLens landing */
+.ag-dock-tabs-highlight {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.08) 48%,
+    rgba(255, 255, 255, 0.04) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.08),
+    0 4px 14px rgba(0, 0, 0, 0.32),
+    0 1px 3px rgba(0, 0, 0, 0.20) !important;
+}
+
+:root[data-theme='light'] .ag-dock-tabs-highlight {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.66) 55%,
+    rgba(248, 250, 252, 0.56) 100%
+  ) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 1),
+    inset 0 -1px 0.5px rgba(15, 23, 42, 0.05),
+    0 4px 12px rgba(15, 23, 42, 0.10),
+    0 1px 2px rgba(15, 23, 42, 0.06) !important;
+}
+
 /* Lite-mode fallback styles (only active when body.lite-mode disables WebGL2) */
 .ag-dock-lite-pill {
   pointer-events: auto;

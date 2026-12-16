@@ -853,16 +853,16 @@ export default function App() {
 
   useEffect(() => {
     if (view === 'home' && isLoggedIn) {
-      fetch('/api/timeline?limit=3')
+      const uid = encodeURIComponent(currentUser?.id || '');
+      fetch(`/api/timeline?userId=${uid}&feed=all&limit=3`)
         .then(res => res.ok ? res.json() : null)
         .then(data => {
-          if (data && data.posts) {
-            setRecentTimelinePosts(data.posts.slice(0, 3));
-          }
+          const list = Array.isArray(data) ? data : (Array.isArray(data?.posts) ? data.posts : []);
+          setRecentTimelinePosts(list.slice(0, 3));
         })
         .catch(err => console.error('Failed to load recent timeline posts:', err));
     }
-  }, [view, isLoggedIn]);
+  }, [view, isLoggedIn, currentUser?.id]);
   const lastNotificationIdRef = React.useRef<string | null>(null);
 
   const fetchNotifications = async () => {
@@ -4649,12 +4649,6 @@ export default function App() {
                   </div>
                   <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                     <button
-                      onClick={() => { triggerHaptic('light'); setView('timeline'); setTimeout(() => setTriggerTimelineComposer('post'), 150); }}
-                      style={{ background: 'rgba(37, 99, 235, 0.10)', border: '1px solid rgba(37, 99, 235, 0.20)', color: 'var(--primary)', padding: '6px 14px', borderRadius: '999px', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
-                    >
-                      <Plus size={14} strokeWidth={2.5} /> 投稿する
-                    </button>
-                    <button
                       onClick={() => { triggerHaptic('light'); setView('timeline'); }}
                       style={{ background: 'none', border: 'none', color: 'var(--secondary)', fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '3px' }}
                     >
@@ -4687,6 +4681,15 @@ export default function App() {
                   ) : (
                     recentTimelinePosts.map((post, idx) => {
                       const isFeatured = idx === 0 && recentTimelinePosts.length > 1;
+                      const isAnnouncement = Number(post.is_announcement) === 1;
+                      const displayName =
+                        (post.repost_id ? (post.orig_author_roblox_username || post.orig_author_username) : null) ||
+                        post.author_roblox_username ||
+                        post.author_username ||
+                        post.author_name ||
+                        '市民';
+                      const avatarUrl = (post.repost_id ? post.orig_author_avatar : null) || post.author_avatar || '';
+                      const displayContent = (post.repost_id ? post.orig_content : post.content) || post.content || '';
                       return (
                         <SpotlightGlareCard
                           key={post.id}
@@ -4709,21 +4712,55 @@ export default function App() {
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <img
-                              src={`https://www.roblox.com/headshot-thumbnail/image?userId=${post.user_id}&width=150&height=150&format=png`}
-                              alt="avatar"
-                              onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
-                              style={{ width: isFeatured ? '36px' : '30px', height: isFeatured ? '36px' : '30px', borderRadius: '50%', objectFit: 'cover', background: theme === 'dark' ? '#2c2c2e' : '#f1f5f9', flexShrink: 0 }}
-                            />
+                            {avatarUrl ? (
+                              <img
+                                src={avatarUrl}
+                                alt="avatar"
+                                onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+                                style={{ width: isFeatured ? '36px' : '30px', height: isFeatured ? '36px' : '30px', borderRadius: '50%', objectFit: 'cover', background: theme === 'dark' ? '#2c2c2e' : '#f1f5f9', flexShrink: 0 }}
+                              />
+                            ) : (
+                              <div
+                                style={{
+                                  width: isFeatured ? '36px' : '30px',
+                                  height: isFeatured ? '36px' : '30px',
+                                  borderRadius: '50%',
+                                  background: isAnnouncement ? 'rgba(245, 158, 11, 0.16)' : 'rgba(59, 130, 246, 0.16)',
+                                  color: isAnnouncement ? '#fbbf24' : '#60a5fa',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontWeight: 800,
+                                  fontSize: isFeatured ? '0.9rem' : '0.78rem',
+                                  flexShrink: 0
+                                }}
+                              >
+                                {displayName.charAt(0).toUpperCase()}
+                              </div>
+                            )}
                             <div style={{ minWidth: 0, flex: 1 }}>
                               <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {post.author_name || '市民'}
+                                {displayName}
                               </div>
                               <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                                 {new Date(post.created_at).toLocaleDateString('ja-JP', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                               </div>
                             </div>
-                            {isFeatured && (
+                            {isAnnouncement ? (
+                              <span style={{
+                                fontSize: '0.68rem',
+                                fontWeight: 800,
+                                padding: '3px 9px',
+                                borderRadius: '999px',
+                                background: 'rgba(245, 158, 11, 0.16)',
+                                border: '1px solid rgba(245, 158, 11, 0.35)',
+                                color: '#fbbf24',
+                                letterSpacing: '0.04em',
+                                flexShrink: 0
+                              }}>
+                                告知
+                              </span>
+                            ) : isFeatured && (
                               <span style={{
                                 fontSize: '0.68rem',
                                 fontWeight: 800,
@@ -4748,7 +4785,7 @@ export default function App() {
                             WebkitLineClamp: isFeatured ? 4 : 3,
                             WebkitBoxOrient: 'vertical'
                           }}>
-                            {post.content}
+                            {displayContent}
                           </div>
 
                           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: 'auto', paddingTop: '8px', borderTop: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.06)', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
