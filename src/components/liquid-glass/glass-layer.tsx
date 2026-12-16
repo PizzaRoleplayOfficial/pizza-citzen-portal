@@ -497,17 +497,13 @@ export function followGlass(root: Element) {
   })
 }
 
-/** Injects GLASS_CSS once into document.head (React 18-safe singleton). */
+/** Injects GLASS_CSS once (React 19 hoists and dedupes `<style href precedence>`). */
 export function GlassStyles() {
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-    if (document.getElementById('liquid-glass-styles')) return
-    const style = document.createElement('style')
-    style.id = 'liquid-glass-styles'
-    style.textContent = GLASS_CSS
-    document.head.appendChild(style)
-  }, [])
-  return null
+  return (
+    <style href="liquid-glass" precedence="default">
+      {GLASS_CSS}
+    </style>
+  )
 }
 
 export function GlassLayer({

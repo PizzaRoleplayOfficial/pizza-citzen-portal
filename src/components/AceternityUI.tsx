@@ -1,6 +1,8 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Car, Flame, Home, MessageCircle, Plus } from 'lucide-react';
-import { GlassLayer, type GlassOptics } from './liquid-glass/glass-layer';
+import { GlassCard } from '@/components/liquid-glass/glass-card';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 
 /**
  * Hidden SVG optical filter definitions supporting Liquid Glass highlights and edge refraction.
@@ -353,9 +355,9 @@ export interface FloatingDockProps {
 }
 
 /**
- * 2-piece Liquid Glass bottom dock for mobile web viewports:
- * 1) 4-tab WebGL2 refraction capsule with DOM-synced sliding active lens (`offsetLeft`/`offsetWidth`)
- * 2) Detached circular Liquid Glass "+" button on the right
+ * 2-piece official Liquid Glass UI bottom dock for mobile web viewports:
+ * 1) Verbatim official GlassCard + GlassTabs (WebGL2 refraction + sliding GlassLens)
+ * 2) Detached circular official GlassButton ("+") on the right
  */
 export const FloatingDock: React.FC<FloatingDockProps> = ({
   activeView,
@@ -364,218 +366,127 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   unreadDmCount,
   onHaptic,
 }) => {
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const itemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-
-  const [glassDisabled, setGlassDisabled] = useState<boolean>(() => {
+  const [liteMode, setLiteMode] = useState<boolean>(() => {
     if (typeof document === 'undefined' || !document.body) return false;
-    return (
-      document.body.classList.contains('lite-mode') ||
-      document.body.classList.contains('android-m3e')
-    );
+    return document.body.classList.contains('lite-mode');
   });
 
   useEffect(() => {
     if (typeof document === 'undefined' || !document.body || typeof MutationObserver === 'undefined') {
       return;
     }
-    const sync = () => {
-      setGlassDisabled(
-        document.body.classList.contains('lite-mode') ||
-        document.body.classList.contains('android-m3e')
-      );
-    };
+    const sync = () => setLiteMode(document.body.classList.contains('lite-mode'));
     sync();
     const obs = new MutationObserver(sync);
     obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     return () => obs.disconnect();
   }, []);
 
-  const dockOptics = useMemo<GlassOptics>(() => ({
-    bendMode: 'radial',
-    refraction: 1.05,
-    bendDepth: 0.72,
-    bendCurve: 10,
-    dispersion: 0.35,
-    frostMix: 0.92,
-    frostEdge: 0.85,
-    saturation: 1.65,
-    light: 0.75,
-    cursorLight: false,
-    shadow: 0.85,
-    shadowSoftness: 1.1,
-    shadowOffset: 0.7,
-    borderColor: '#ffffff',
-    borderAlpha: 0.65,
-    borderWidth: 1,
-    outlineColor: '#000000',
-    outlineAlpha: 0.08,
-    outlineWidth: 0.5,
-    dark: {
-      tintColor: '#10131B',
-      tint: 0.78,
-      borderColor: '#ffffff',
-      borderAlpha: 0.28,
-      outlineColor: '#000000',
-      outlineAlpha: 0.42,
-    },
-  }), []);
-
-  const normalizedView =
-    activeView === 'intro' ? 'home' : activeView;
+  const normalizedView = activeView === 'intro' ? 'home' : activeView;
   const dockKeys = ['home', 'garage', 'timeline', 'messages'] as const;
   const hasActiveDockTab = (dockKeys as readonly string[]).includes(normalizedView);
-
-  const [lens, setLens] = useState<{
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-    ready: boolean;
-  }>({ left: 0, top: 0, width: 0, height: 0, ready: false });
-
-  const updateLens = () => {
-    if (!hasActiveDockTab) {
-      setLens((prev) => ({ ...prev, ready: false }));
-      return;
-    }
-    const activeBtn = itemRefs.current[normalizedView];
-    if (!activeBtn) return;
-    setLens({
-      left: activeBtn.offsetLeft,
-      top: activeBtn.offsetTop,
-      width: activeBtn.offsetWidth,
-      height: activeBtn.offsetHeight,
-      ready: true,
-    });
-  };
-
-  useLayoutEffect(() => {
-    updateLens();
-  }, [normalizedView, hasActiveDockTab]);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const handleResize = () => updateLens();
-    window.addEventListener('resize', handleResize);
-
-    let observer: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(() => updateLens());
-      observer.observe(track);
-      Object.values(itemRefs.current).forEach((btn) => {
-        if (btn) observer?.observe(btn);
-      });
-    }
-
-    let cancelled = false;
-    if (typeof document !== 'undefined' && document.fonts?.ready) {
-      document.fonts.ready.then(() => {
-        if (!cancelled) updateLens();
-      });
-    }
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener('resize', handleResize);
-      observer?.disconnect();
-    };
-  }, [normalizedView, hasActiveDockTab]);
 
   const handleSelect = (target: 'home' | 'garage' | 'timeline' | 'messages') => {
     onHaptic?.();
     onSelectView(target);
   };
 
-  const renderDockItem = (
+  const renderIcon = (
     key: 'home' | 'garage' | 'timeline' | 'messages',
-    label: string,
     IconComponent: React.ComponentType<any>,
     badgeCount?: number
   ) => {
     const isActive = normalizedView === key;
     return (
-      <button
-        key={key}
-        ref={(el) => {
-          itemRefs.current[key] = el;
-        }}
-        type="button"
-        className={`ag-dock-item ${isActive ? 'active' : ''}`}
-        onClick={() => handleSelect(key)}
-        aria-current={isActive ? 'page' : undefined}
-      >
-        <span className="ag-dock-item-icon">
-          <IconComponent
-            size={20}
-            fill={isActive ? 'currentColor' : 'none'}
-            strokeWidth={isActive ? 2.35 : 1.85}
-          />
-          {badgeCount !== undefined && badgeCount > 0 && (
-            <span className="ag-dock-badge">
-              {badgeCount > 9 ? '9+' : badgeCount}
-            </span>
-          )}
-        </span>
-        <span className="ag-dock-item-label">{label}</span>
-      </button>
+      <span className="relative inline-flex items-center justify-center">
+        <IconComponent
+          size={19}
+          fill={isActive ? 'currentColor' : 'none'}
+          strokeWidth={isActive ? 2.3 : 1.85}
+        />
+        {badgeCount !== undefined && badgeCount > 0 && (
+          <span className="ag-dock-badge">
+            {badgeCount > 9 ? '9+' : badgeCount}
+          </span>
+        )}
+      </span>
     );
   };
 
-  return (
-    <nav
-      className="ag-floating-dock-shell"
-      aria-label="モバイルナビゲーション"
-    >
-      <div
-        className="ag-dock-pill liquid-glass-dock"
-        data-glass-host=""
-      >
-        <GlassLayer
-          material="clear"
-          blur={12}
-          tint={0.86}
-          swell={false}
-          pull={false}
-          disabled={glassDisabled}
-          optics={dockOptics}
-        />
-
-        <div ref={trackRef} className="ag-dock-track">
-          <span
-            className="ag-dock-active-lens"
-            aria-hidden="true"
-            style={{
-              transform: `translate3d(${lens.left}px, ${lens.top}px, 0)`,
-              width: `${lens.width}px`,
-              height: `${lens.height}px`,
-              opacity: lens.ready && lens.width > 0 ? 1 : 0,
-            }}
-          />
-
-          {renderDockItem('home', 'ホーム', Home)}
-          {renderDockItem('garage', 'ガレージ', Car)}
-          {renderDockItem('timeline', 'タイムライン', Flame)}
-          {renderDockItem('messages', 'メッセージ', MessageCircle, unreadDmCount)}
+  if (liteMode) {
+    const liteItems: {
+      key: 'home' | 'garage' | 'timeline' | 'messages';
+      label: string;
+      icon: React.ComponentType<any>;
+      badge?: number;
+    }[] = [
+      { key: 'home', label: 'ホーム', icon: Home },
+      { key: 'garage', label: 'ガレージ', icon: Car },
+      { key: 'timeline', label: 'タイムライン', icon: Flame },
+      { key: 'messages', label: 'メッセージ', icon: MessageCircle, badge: unreadDmCount },
+    ];
+    return (
+      <nav className="ag-floating-dock-shell" aria-label="モバイルナビゲーション">
+        <div className="ag-dock-lite-pill">
+          {liteItems.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={`ag-dock-lite-item ${normalizedView === item.key ? 'active' : ''}`}
+              onClick={() => handleSelect(item.key)}
+            >
+              {renderIcon(item.key, item.icon, item.badge)}
+              <span>{item.label}</span>
+            </button>
+          ))}
         </div>
-      </div>
+        <button
+          type="button"
+          className="ag-dock-lite-plus"
+          onClick={onPlusClick}
+          aria-label="新規アクション"
+        >
+          <Plus size={22} strokeWidth={2.6} />
+        </button>
+      </nav>
+    );
+  }
 
-      <button
-        type="button"
-        data-glass-host=""
-        className="ag-dock-plus-btn"
+  return (
+    <nav className="ag-floating-dock-shell" aria-label="モバイルナビゲーション">
+      <GlassCard
+        blur={10}
+        tint={0.72}
+        className="pointer-events-auto flex-1 max-w-[310px] !rounded-full !p-1 overflow-visible"
+      >
+        <GlassTabs
+          aria-label="モバイルナビゲーション"
+          value={hasActiveDockTab ? normalizedView : ''}
+          onValueChange={(next) => {
+            if (next === 'home' || next === 'garage' || next === 'timeline' || next === 'messages') {
+              handleSelect(next);
+            }
+          }}
+          highlightClassName="bg-[#0a84ff]/28 dark:bg-[#0a84ff]/34"
+          className="!grid !w-full !grid-cols-4 !gap-0 !rounded-full !bg-transparent !p-0 [&_button]:!border-0 [&_button]:!h-11 [&_button]:!flex-col [&_button]:!gap-0.5 [&_button]:!px-1 [&_button]:!text-[10px] [&_button]:!leading-none"
+          options={[
+            { value: 'home', label: 'ホーム', icon: renderIcon('home', Home) },
+            { value: 'garage', label: 'ガレージ', icon: renderIcon('garage', Car) },
+            { value: 'timeline', label: 'タイムライン', icon: renderIcon('timeline', Flame) },
+            { value: 'messages', label: 'メッセージ', icon: renderIcon('messages', MessageCircle, unreadDmCount) },
+          ]}
+        />
+      </GlassCard>
+
+      <GlassButton
+        material="tinted"
+        pull={false}
         onClick={onPlusClick}
         aria-label="新規アクション"
+        className="pointer-events-auto !size-[52px] shrink-0 !rounded-full !border-0 !p-0 !bg-[#0a84ff] !text-white"
       >
-        <GlassLayer
-          material="tinted"
-          swell={true}
-          pull={false}
-          disabled={glassDisabled}
-        />
-        <Plus size={22} strokeWidth={2.6} style={{ position: 'relative', zIndex: 2 }} />
-      </button>
+        <Plus size={22} strokeWidth={2.6} />
+      </GlassButton>
     </nav>
   );
 };
